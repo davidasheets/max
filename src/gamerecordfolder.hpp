@@ -31,7 +31,7 @@
 
 #include "turnrecord.hpp"
 
-/* The files of the game records (gamerecord.hpp) for the Game Records screen: list, contents and deletion. Like
+/* The files of the game records (gamerecord.hpp) for the Game Replays screen: list, contents and deletion. Like
  * turnrecord.hpp this knows nothing of the game.
  */
 

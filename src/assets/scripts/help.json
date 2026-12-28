@@ -12750,7 +12750,7 @@
 					"ly": 4294967295
 				},
 				"text": {
-					"en-US": "The replay of a recorded game: the units (small) and buildings (large) at the end of each turn, in the colors of their teams. A white cross marks something destroyed in the turn, a yellow frame what the diary tells of it. The keys below the map from left to right: first turn, play backwards, one turn back, play, one turn on, last turn, slower and faster. Pressing play again makes a pause. The bar jumps to any turn; its red marks are losses. A click on a team shows only what that team saw, a second click everything again. A click on a line of the war diary jumps to its turn. Export saves the diary as a page for the browser next to the record. Restart, when the replay was opened from the Game Records screen, plays the game on from the last white mark on the bar up to the turn shown: the start of the first and of every tenth turn is saved with the record. If the map is not installed, but kept with the record, it is added to your maps. The record stays as it is, the restarted game gets its own. Keyboard: Space plays and pauses, R plays backwards, Left and Right go one turn, Page Up and Page Down ten, Home and End to the first and last, + and - change the speed, E exports, S restarts. While a game goes on, its replay shows only what your own team saw, unless Show all teams is checked on the Game Records screen."
+					"en-US": "The replay of a recorded game: the units (small) and buildings (large) at the end of each turn, in the colors of their teams. A white cross marks something destroyed in the turn, a yellow frame what the diary tells of it. The keys below the map from left to right: first turn, play backwards, one turn back, play, one turn on, last turn, slower and faster. Pressing play again makes a pause. The bar jumps to any turn; its red marks are losses. A click on a team shows only what that team saw, a second click everything again. A click on a line of the war diary jumps to its turn. Export saves the diary as a page for the browser next to the replay. Restart, when the replay was opened from the Game Replays screen, plays the game on from the last white mark on the bar up to the turn shown: the start of the first and of every tenth turn is saved with the replay. If the map is not installed, but kept with the replay, it is added to your maps. When the replay goes past that turn, the game asks whether to overwrite it, to make a new one or to go on without one. Keyboard: Space plays and pauses, R plays backwards, Left and Right go one turn, Page Up and Page Down ten, Home and End to the first and last, + and - change the speed, E exports, S restarts. While a game goes on, its replay shows only what your own team saw, unless Show all teams is checked on the Game Replays screen."
 				}
 			}
 		},
@@ -12763,7 +12763,7 @@
 					"ly": 26
 				},
 				"text": {
-					"en-US": "This is the Game Records screen. It lists the records that games write while Record the game is on (Rules, page Safety), the newest first. They are the files in the folder game_records of the game folder; each has a save of every 10th turn with it, and the map if it did not come with the game."
+					"en-US": "This is the Game Replays screen. It lists the replays that games write while Save a replay is on (Rules, page Safety), the newest first. They are the files in the folder game_records of the game folder; each has a save of every 10th turn with it, and the map if it did not come with the game."
 				}
 			},
 			"LIST": {
@@ -12774,7 +12774,7 @@
 					"ly": 412
 				},
 				"text": {
-					"en-US": "The records: date and time the game began, last turn and map. A click selects a record, a click on its box (or the Mark button, or Space) marks it for Delete. The arrow keys, Page Up and Page Down move through the list, the mouse wheel scrolls it."
+					"en-US": "The replays: date and time the game began, last turn and map. A click selects a replay, a click on its box (or the Mark button, or Space) marks it for Delete. The arrow keys, Page Up and Page Down move through the list, the mouse wheel scrolls it."
 				}
 			},
 			"MAP": {
@@ -12785,7 +12785,7 @@
 					"ly": 277
 				},
 				"text": {
-					"en-US": "The map with the units and buildings at the end of the record, in the colors of their teams. The other teams are hidden until the game is over, unless Show all teams is checked."
+					"en-US": "The map with the units and buildings at the end of the replay, in the colors of their teams. The other teams are hidden until the game is over, unless Show all teams is checked."
 				}
 			},
 			"INFO": {
@@ -12796,7 +12796,7 @@
 					"ly": 230
 				},
 				"text": {
-					"en-US": "Map, map size, when the game began, the turns in the record, how the game ended, the version of the game and the size of the record with its saves."
+					"en-US": "Map, map size, when the game began, the turns in the replay, how the game ended, the version of the game and the size of the replay with its saves."
 				}
 			},
 			"ALL_TEAMS": {
@@ -12807,7 +12807,7 @@
 					"ly": 277
 				},
 				"text": {
-					"en-US": "Show all teams (or the A key) shows or hides the other teams: at first they are shown when the game is over and hidden while it goes on. A network game records only your own team."
+					"en-US": "Show all teams (or the A key) shows or hides the other teams: at first they are shown when the game is over and hidden while it goes on. The replay of a network game has only your own team."
 				}
 			},
 			"TEAMS": {
@@ -12818,7 +12818,7 @@
 					"ly": 412
 				},
 				"text": {
-					"en-US": "Each team with its clan, the units and buildings it had at the end of the record, the enemy units and buildings it destroyed, and its own that were lost. A computer player goes by its strategy. Roads, connectors and mines do not count. The numbers of the other teams show with Show all teams."
+					"en-US": "Each team with its clan, the units and buildings it had at the end of the replay, the enemy units and buildings it destroyed, and its own that were lost. A computer player goes by its strategy. Roads, connectors and mines do not count. The numbers of the other teams show with Show all teams."
 				}
 			},
 			"REPLAY": {
@@ -12829,7 +12829,7 @@
 					"ly": 255
 				},
 				"text": {
-					"en-US": "Shows the record again turn by turn on a simple map, with the war diary (also the R key)."
+					"en-US": "Shows the replay turn by turn on a simple map, with the war diary (also the R key)."
 				}
 			},
 			"ARROWS": {
@@ -12840,7 +12840,7 @@
 					"ly": 462
 				},
 				"text": {
-					"en-US": "Select the record above or below."
+					"en-US": "Select the replay above or below."
 				}
 			},
 			"DELETE": {
@@ -12851,7 +12851,7 @@
 					"ly": 462
 				},
 				"text": {
-					"en-US": "Deletes the marked records, or the selected one when none is marked, after a question. The saves that belong to a record go with it, your own saved games are not touched; a game whose record is gone begins a new one."
+					"en-US": "Deletes the marked replays, or the selected one when none is marked, after a question. The saves that belong to a replay go with it, your own saved games are not touched; a game whose replay is gone begins a new one."
 				}
 			},
 			"MARK": {
@@ -12862,7 +12862,7 @@
 					"ly": 462
 				},
 				"text": {
-					"en-US": "Marks the selected record for Delete, or takes the mark off."
+					"en-US": "Marks the selected replay for Delete, or takes the mark off."
 				}
 			},
 			"FOLDER": {
@@ -12873,7 +12873,7 @@
 					"ly": 462
 				},
 				"text": {
-					"en-US": "Opens the folder of the records in the file manager of the system."
+					"en-US": "Opens the folder of the replays in the file manager of the system."
 				}
 			},
 			"RETURN": {

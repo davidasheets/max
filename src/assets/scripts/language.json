@@ -17550,60 +17550,60 @@
 			"ru-RU": "Страж (всё)"
 		},
 		"df44": {
-			"en-US": "Record the game",
-			"fr-FR": "Enregistrer la partie",
-			"de-DE": "Spiel aufzeichnen",
-			"it-IT": "Registra la partita",
-			"es-ES": "Registrar la partida",
-			"ru-RU": "Запись игры"
+			"en-US": "Save a replay",
+			"fr-FR": "Garder un replay",
+			"de-DE": "Replay speichern",
+			"it-IT": "Salva un replay",
+			"es-ES": "Guardar repetición",
+			"ru-RU": "Сохранять повтор"
 		},
 		"df45": {
-			"en-US": "On: what every team does in each turn, and a save every 10 turns, go to files in the folder game_records, to look at after the game. It can be switched for each game: a new game takes this choice, and a saved game keeps its own.",
-			"fr-FR": "Activé : ce que chaque équipe fait à chaque tour, et une sauvegarde tous les 10 tours, vont dans des fichiers du dossier game_records, à consulter après la partie. Réglable pour chaque partie : une nouvelle partie prend ce choix et une partie sauvegardée garde le sien.",
-			"de-DE": "Ein: Was jedes Team in jeder Runde tut und alle 10 Runden ein Spielstand kommen in Dateien im Ordner game_records, zum Ansehen nach dem Spiel. Für jedes Spiel einzeln schaltbar: Ein neues Spiel übernimmt diese Wahl, ein Spielstand behält seine eigene.",
-			"it-IT": "On: ciò che ogni squadra fa in ogni turno, e un salvataggio ogni 10 turni, vanno in file della cartella game_records, da guardare dopo la partita. Si può cambiare per ogni partita: una nuova partita prende questa scelta, una partita salvata mantiene la sua.",
-			"es-ES": "Activado: lo que cada equipo hace en cada turno, y una partida guardada cada 10 turnos, van a archivos de la carpeta game_records, para verlo tras la partida. Se puede cambiar en cada partida: una partida nueva toma esta opción y una guardada conserva la suya.",
-			"ru-RU": "Вкл: всё, что каждая команда делает за ход, и сохранение каждые 10 ходов пишутся в файлы в папке game_records, чтобы посмотреть после игры. Включается для каждой игры отдельно: новая игра берет этот выбор, а сохраненная хранит свой."
+			"en-US": "On: a replay of the game, with what every team does in each turn and a save every 10 turns, goes to files in the folder game_records. It can be switched for each game: a new game takes this choice, and a saved game keeps its own.",
+			"fr-FR": "Activé : un replay de la partie, avec ce que chaque équipe fait à chaque tour et une sauvegarde tous les 10 tours, va dans des fichiers du dossier game_records. Réglable pour chaque partie : une nouvelle partie prend ce choix et une partie sauvegardée garde le sien.",
+			"de-DE": "Ein: Ein Replay des Spiels, mit dem, was jedes Team in jeder Runde tut, und einem Spielstand alle 10 Runden, kommt in Dateien im Ordner game_records. Für jedes Spiel einzeln schaltbar: Ein neues Spiel übernimmt diese Wahl, ein Spielstand behält seine eigene.",
+			"it-IT": "On: un replay della partita, con ciò che ogni squadra fa in ogni turno e un salvataggio ogni 10 turni, va in file della cartella game_records. Si può cambiare per ogni partita: una nuova partita prende questa scelta, una partita salvata mantiene la sua.",
+			"es-ES": "Activado: una repetición de la partida, con lo que cada equipo hace en cada turno y una partida guardada cada 10 turnos, va a archivos de la carpeta game_records. Se puede cambiar en cada partida: una partida nueva toma esta opción y una guardada conserva la suya.",
+			"ru-RU": "Вкл: повтор игры, где есть всё, что каждая команда делает за ход, и сохранение каждые 10 ходов, пишется в файлы в папке game_records. Включается для каждой игры отдельно: новая игра берет этот выбор, а сохраненная хранит свой."
 		},
 		"df46": {
-			"en-US": "Game Records",
-			"fr-FR": "Parties enregistrées",
-			"de-DE": "Spielaufzeichnungen",
-			"it-IT": "Partite registrate",
-			"es-ES": "Partidas grabadas",
-			"ru-RU": "Записи игр"
+			"en-US": "Game Replays",
+			"fr-FR": "Replays des parties",
+			"de-DE": "Spiel-Replays",
+			"it-IT": "Replay delle partite",
+			"es-ES": "Repeticiones",
+			"ru-RU": "Повторы игр"
 		},
 		"df47": {
-			"en-US": "Records",
-			"fr-FR": "Parties",
-			"de-DE": "Aufzeichn.",
-			"it-IT": "Registraz.",
-			"es-ES": "Registros",
-			"ru-RU": "Записи"
+			"en-US": "Replays",
+			"fr-FR": "Replays",
+			"de-DE": "Replays",
+			"it-IT": "Replay",
+			"es-ES": "Repeticiones",
+			"ru-RU": "Повторы"
 		},
 		"df48": {
-			"en-US": "No game records yet. Every game makes one while Record the game is on (Rules, page Safety).",
-			"fr-FR": "Aucune partie enregistrée pour l'instant. Chaque partie en crée une tant que Enregistrer la partie est activé (Règles, page Sécurité).",
-			"de-DE": "Noch keine Aufzeichnungen. Jedes Spiel erstellt eine, solange Spiel aufzeichnen an ist (Regeln, Seite Sicherheit).",
-			"it-IT": "Nessuna partita registrata per ora. Ogni partita ne crea una se Registra la partita è attivo (Regole, pagina Sicurezza).",
-			"es-ES": "Aún no hay partidas grabadas. Cada partida crea una si Registrar la partida está activado (Reglas, página Seguridad).",
-			"ru-RU": "Записей игр пока нет. Каждая игра создаёт запись, если включена «Запись игры» (Правила, страница безопасности)."
+			"en-US": "No replays yet. Every game makes one while Save a replay is on (Rules, page Safety).",
+			"fr-FR": "Aucun replay pour l'instant. Chaque partie en crée un tant que Garder un replay est activé (Règles, page Sécurité).",
+			"de-DE": "Noch keine Replays. Jedes Spiel erstellt eines, solange Replay speichern an ist (Regeln, Seite Sicherheit).",
+			"it-IT": "Nessun replay per ora. Ogni partita ne crea uno se Salva un replay è attivo (Regole, pagina Sicurezza).",
+			"es-ES": "Aún no hay repeticiones. Cada partida crea una si Guardar repetición está activado (Reglas, página Seguridad).",
+			"ru-RU": "Повторов пока нет. Каждая игра создаёт повтор, если включено «Сохранять повтор» (Правила, страница безопасности)."
 		},
 		"df49": {
-			"en-US": "The game record %s will be deleted. Delete it?",
-			"fr-FR": "La partie enregistrée %s sera supprimée. La supprimer ?",
-			"de-DE": "Die Aufzeichnung %s wird gelöscht. Löschen?",
-			"it-IT": "La registrazione %s verrà eliminata. Eliminarla?",
-			"es-ES": "La grabación %s se borrará. ¿Borrarla?",
-			"ru-RU": "Запись игры %s будет удалена. Удалить?"
+			"en-US": "The replay %s will be deleted. Delete it?",
+			"fr-FR": "Le replay %s sera supprimé. Le supprimer ?",
+			"de-DE": "Das Replay %s wird gelöscht. Löschen?",
+			"it-IT": "Il replay %s verrà eliminato. Eliminarlo?",
+			"es-ES": "La repetición %s se borrará. ¿Borrarla?",
+			"ru-RU": "Повтор %s будет удалён. Удалить?"
 		},
 		"df4a": {
-			"en-US": "%d marked game records will be deleted. Delete them?",
-			"fr-FR": "%d parties enregistrées marquées seront supprimées. Les supprimer ?",
-			"de-DE": "%d markierte Aufzeichnungen werden gelöscht. Löschen?",
-			"it-IT": "%d registrazioni segnate verranno eliminate. Eliminarle?",
-			"es-ES": "Se borrarán %d grabaciones marcadas. ¿Borrarlas?",
-			"ru-RU": "Отмеченные записи (%d) будут удалены. Удалить?"
+			"en-US": "%d marked replays will be deleted. Delete them?",
+			"fr-FR": "%d replays marqués seront supprimés. Les supprimer ?",
+			"de-DE": "%d markierte Replays werden gelöscht. Löschen?",
+			"it-IT": "%d replay segnati verranno eliminati. Eliminarli?",
+			"es-ES": "Se borrarán %d repeticiones marcadas. ¿Borrarlas?",
+			"ru-RU": "Отмеченные повторы (%d) будут удалены. Удалить?"
 		},
 		"df4b": {
 			"en-US": "Player",
@@ -17662,12 +17662,12 @@
 			"ru-RU": "Другие команды скрыты до конца игры."
 		},
 		"df53": {
-			"en-US": "This record cannot be read.",
-			"fr-FR": "Cet enregistrement est illisible.",
-			"de-DE": "Diese Aufzeichnung ist nicht lesbar.",
-			"it-IT": "Questa registrazione non è leggibile.",
-			"es-ES": "Esta grabación no se puede leer.",
-			"ru-RU": "Эту запись нельзя прочитать."
+			"en-US": "This replay cannot be read.",
+			"fr-FR": "Ce replay est illisible.",
+			"de-DE": "Dieses Replay ist nicht lesbar.",
+			"it-IT": "Questo replay non è leggibile.",
+			"es-ES": "Esta repetición no se puede leer.",
+			"ru-RU": "Этот повтор нельзя прочитать."
 		},
 		"df54": {
 			"en-US": "%d KB",
@@ -17718,12 +17718,12 @@
 			"ru-RU": "Показать все команды"
 		},
 		"df5a": {
-			"en-US": "A network game records only your own team.",
-			"fr-FR": "Une partie en réseau n'enregistre que votre équipe.",
-			"de-DE": "Ein Netzwerkspiel zeichnet nur Ihr eigenes Team auf.",
-			"it-IT": "Una partita in rete registra solo la tua squadra.",
-			"es-ES": "Una partida en red solo registra tu equipo.",
-			"ru-RU": "Сетевая игра записывает только вашу команду."
+			"en-US": "The replay of a network game has only your own team.",
+			"fr-FR": "Le replay d'une partie en réseau n'a que votre équipe.",
+			"de-DE": "Das Replay eines Netzwerkspiels hat nur Ihr eigenes Team.",
+			"it-IT": "Il replay di una partita in rete ha solo la tua squadra.",
+			"es-ES": "La repetición de una partida en red solo tiene tu equipo.",
+			"ru-RU": "В повторе сетевой игры есть только ваша команда."
 		},
 		"df5b": {
 			"en-US": "an unseen enemy",
@@ -18911,67 +18911,67 @@
 		},
 		"e2bd": {
 			"en-US": "This save is from turn %d, the replay goes to the end of turn %d. What should happen to the replay?",
-			"fr-FR": "Sauvegarde du tour %d, l'enregistrement va jusqu'à la fin du tour %d. Que faire de l'enregistrement ?",
-			"de-DE": "Die Sicherung ist aus Runde %d, die Aufzeichnung geht bis zum Ende von Runde %d. Was soll mit der Aufzeichnung geschehen?",
-			"it-IT": "Il salvataggio è del turno %d, la registrazione arriva alla fine del turno %d. Che cosa farne?",
-			"es-ES": "El guardado es del turno %d, la grabación llega al final del turno %d. ¿Qué hacer con la grabación?",
-			"ru-RU": "Сохранение сделано на ходу %d, запись идёт до конца хода %d. Что сделать с записью?"
+			"fr-FR": "Sauvegarde du tour %d, le replay va jusqu'à la fin du tour %d. Que faire du replay ?",
+			"de-DE": "Die Sicherung ist aus Runde %d, das Replay geht bis zum Ende von Runde %d. Was soll mit dem Replay geschehen?",
+			"it-IT": "Il salvataggio è del turno %d, il replay arriva alla fine del turno %d. Che cosa farne?",
+			"es-ES": "El guardado es del turno %d, la repetición llega al final del turno %d. ¿Qué hacer con ella?",
+			"ru-RU": "Сохранение сделано на ходу %d, повтор идёт до конца хода %d. Что сделать с повтором?"
 		},
 		"e2be": {
 			"en-US": "Play on from the start of turn %d? The replay goes to the end of turn %d. What should happen to it?",
-			"fr-FR": "Reprendre au début du tour %d ? L'enregistrement va jusqu'à la fin du tour %d. Qu'en faire ?",
-			"de-DE": "Ab dem Beginn von Runde %d weiterspielen? Die Aufzeichnung geht bis zum Ende von Runde %d. Was soll mit ihr geschehen?",
-			"it-IT": "Riprendere dall'inizio del turno %d? La registrazione arriva alla fine del turno %d. Che cosa farne?",
-			"es-ES": "¿Seguir desde el inicio del turno %d? La grabación llega al final del turno %d. ¿Qué hacer con ella?",
-			"ru-RU": "Продолжить с начала хода %d? Запись идёт до конца хода %d. Что с ней сделать?"
+			"fr-FR": "Reprendre au début du tour %d ? Le replay va jusqu'à la fin du tour %d. Qu'en faire ?",
+			"de-DE": "Ab dem Beginn von Runde %d weiterspielen? Das Replay geht bis zum Ende von Runde %d. Was soll mit ihm geschehen?",
+			"it-IT": "Riprendere dall'inizio del turno %d? Il replay arriva alla fine del turno %d. Che cosa farne?",
+			"es-ES": "¿Seguir desde el inicio del turno %d? La repetición llega al final del turno %d. ¿Qué hacer con ella?",
+			"ru-RU": "Продолжить с начала хода %d? Повтор идёт до конца хода %d. Что с ним сделать?"
 		},
 		"e2bf": {
 			"en-US": "Overwrite the replay",
-			"fr-FR": "Écraser l'enregistrement",
-			"de-DE": "Aufzeichnung überschreiben",
-			"it-IT": "Sovrascrivi la registrazione",
-			"es-ES": "Sobrescribir la grabación",
-			"ru-RU": "Перезаписать"
+			"fr-FR": "Écraser le replay",
+			"de-DE": "Replay überschreiben",
+			"it-IT": "Sovrascrivi il replay",
+			"es-ES": "Sobrescribir la repetición",
+			"ru-RU": "Перезаписать повтор"
 		},
 		"e2c0": {
 			"en-US": "Keeps one replay. What it shows from turn %d on is lost.",
-			"fr-FR": "Garde un seul enregistrement. Il perd tout dès le tour %d.",
-			"de-DE": "Es bleibt eine Aufzeichnung. Ihr Teil ab Runde %d geht verloren.",
-			"it-IT": "Ne resta una sola. Il seguito dal turno %d va perso.",
+			"fr-FR": "Garde un seul replay. Il perd tout dès le tour %d.",
+			"de-DE": "Es bleibt ein Replay. Sein Teil ab Runde %d geht verloren.",
+			"it-IT": "Ne resta uno solo. Il seguito dal turno %d va perso.",
 			"es-ES": "Queda una sola. Se pierde lo que sigue desde el turno %d.",
-			"ru-RU": "Останется одна запись. Всё с хода %d будет потеряно."
+			"ru-RU": "Останется один повтор. Всё с хода %d будет потеряно."
 		},
 		"e2c1": {
 			"en-US": "Create a new replay",
-			"fr-FR": "Créer un nouvel enregistrement",
-			"de-DE": "Neue Aufzeichnung anlegen",
-			"it-IT": "Crea una nuova registrazione",
-			"es-ES": "Crear una grabación nueva",
-			"ru-RU": "Создать новую запись"
+			"fr-FR": "Créer un nouveau replay",
+			"de-DE": "Neues Replay anlegen",
+			"it-IT": "Crea un nuovo replay",
+			"es-ES": "Crear una repetición nueva",
+			"ru-RU": "Создать новый повтор"
 		},
 		"e2c2": {
 			"en-US": "The new one gets the turns before. The old replay stays.",
 			"fr-FR": "Le nouveau reçoit les tours d'avant. L'ancien reste.",
-			"de-DE": "Die neue bekommt die Runden davor. Die alte bleibt.",
-			"it-IT": "La nuova riceve i turni precedenti. La vecchia resta.",
+			"de-DE": "Das neue bekommt die Runden davor. Das alte bleibt.",
+			"it-IT": "Il nuovo riceve i turni precedenti. Il vecchio resta.",
 			"es-ES": "La nueva recibe los turnos anteriores. La antigua queda.",
-			"ru-RU": "В новой будут прежние ходы. Старая останется."
+			"ru-RU": "В новом будут прежние ходы. Старый останется."
 		},
 		"e2c3": {
 			"en-US": "Turn off the replay",
-			"fr-FR": "Ne plus enregistrer",
-			"de-DE": "Nicht mehr aufzeichnen",
-			"it-IT": "Disattiva la registrazione",
-			"es-ES": "Desactivar la grabación",
-			"ru-RU": "Не записывать"
+			"fr-FR": "Désactiver le replay",
+			"de-DE": "Replay ausschalten",
+			"it-IT": "Disattiva il replay",
+			"es-ES": "Desactivar la repetición",
+			"ru-RU": "Отключить повтор"
 		},
 		"e2c4": {
-			"en-US": "This game is no longer recorded. The old replay stays.",
-			"fr-FR": "La partie n'est plus enregistrée. L'ancien reste.",
-			"de-DE": "Dieses Spiel wird nicht mehr aufgezeichnet. Die alte bleibt.",
-			"it-IT": "La partita non viene più registrata. La vecchia resta.",
-			"es-ES": "La partida ya no se graba. La grabación antigua queda.",
-			"ru-RU": "Игра больше не записывается. Старая запись останется."
+			"en-US": "No more replay for this game. The old replay stays.",
+			"fr-FR": "Plus de replay pour cette partie. L'ancien reste.",
+			"de-DE": "Kein Replay mehr für dieses Spiel. Das alte bleibt.",
+			"it-IT": "Niente più replay per questa partita. Il vecchio resta.",
+			"es-ES": "Esta partida ya no tendrá repetición. La antigua queda.",
+			"ru-RU": "Для этой игры больше нет повтора. Старый останется."
 		},
 		"e2c6": {
 			"en-US": "%s: %i points spent, %i to go",
@@ -19110,12 +19110,12 @@
 			"ru-RU": "Карта %s будет добавлена к вашим картам."
 		},
 		"df9f": {
-			"en-US": "Play on from the start of turn %d? The record you are looking at stays as it is, the restarted game gets a record of its own.",
-			"fr-FR": "Reprendre la partie au début du tour %d ? L'enregistrement affiché reste tel quel, la partie reprise reçoit son propre enregistrement.",
-			"de-DE": "Ab dem Beginn von Runde %d weiterspielen? Die angezeigte Aufzeichnung bleibt, wie sie ist, das neu gestartete Spiel bekommt eine eigene Aufzeichnung.",
-			"it-IT": "Riprendere dall'inizio del turno %d? La registrazione mostrata resta com'è, la partita ripresa ne riceve una propria.",
-			"es-ES": "¿Seguir jugando desde el inicio del turno %d? La grabación mostrada queda como está, la partida reiniciada recibe la suya propia.",
-			"ru-RU": "Продолжить игру с начала хода %d? Эта запись останется без изменений, а новая игра получит собственную запись."
+			"en-US": "Play on from the start of turn %d? The replay you are looking at stays as it is, the restarted game gets a replay of its own.",
+			"fr-FR": "Reprendre la partie au début du tour %d ? Le replay affiché reste tel quel, la partie reprise reçoit son propre replay.",
+			"de-DE": "Ab dem Beginn von Runde %d weiterspielen? Das angezeigte Replay bleibt, wie es ist, das neu gestartete Spiel bekommt ein eigenes Replay.",
+			"it-IT": "Riprendere dall'inizio del turno %d? Il replay mostrato resta com'è, la partita ripresa ne riceve uno proprio.",
+			"es-ES": "¿Seguir jugando desde el inicio del turno %d? La repetición mostrada queda como está, la partida reiniciada recibe la suya propia.",
+			"ru-RU": "Продолжить игру с начала хода %d? Этот повтор останется без изменений, а новая игра получит собственный."
 		},
 		"df9e": {
 			"en-US": "On: the computer players build supply trucks that bring material to builders at work far from a store. Off: these builders fetch it themselves. Needs the rule Auto supply.",

@@ -1,8 +1,9 @@
-# Game records
+# Game replays: the files
 
-A game record is a text file with what every team did in each turn of a game (roadmap item 318), with packed saves of
+The file of a replay, called record here and in the sources, is a text file with what every team did in each turn of a
+game (roadmap item 318), with packed saves of
 the game next to it. It is made to look at a finished game and to compare how David plays with how the computer players
-play. How to switch it on and off is in [MANUAL.md](MANUAL.md), "Game records".
+play. How to switch it on and off is in [MANUAL.md](MANUAL.md), "Game replays".
 
 ## Reading a record
 
@@ -23,7 +24,7 @@ player's games, `-2` is the one before it.
 Test games of the computer players make a record when the spec has `"record": true` in `game`; the runner puts it next to
 the results as `ID.maxrec`. With `"record_saves": true` as well the saves are kept in `ID.maxsaves`.
 
-**Playing on from a turn of a game:** in the game, Restart in the replay of the Game Records screen loads the last save
+**Playing on from a turn of a game:** in the game, Restart in the replay of the Game Replays screen loads the last save
 up to the turn shown (it is unpacked to `game_records/restart.dta`), and the player chooses what happens to the record:
 it is overwritten from that turn on, or the turns before are copied to a new record, or the game is not recorded any
 more. Loading a save from a turn that the record has gone past asks the same.
@@ -54,7 +55,7 @@ What the numbers mean:
 
 One JSON object per line (JSON Lines, UTF-8), only ever added to, so a crash costs at most the last line.
 `src/gamerecord.cpp` collects the state, `src/turnrecord.cpp` writes the difference and reads it again, and
-`src/gamerecordfolder.cpp` lists the files for the Game Records screen (`src/gamerecordmenu.cpp`).
+`src/gamerecordfolder.cpp` lists the files for the Game Replays screen (`src/gamerecordmenu.cpp`).
 
 1. **Header** (`"maxrec": 1`): game and AI version, map and size, `map_key` (checksum of the map and, for a custom map,
    its file name, as in the saves), `map_file` and `map_type` for a map that did not come with the game (where the map
@@ -119,7 +120,7 @@ the random numbers of the game, so the game goes on from them just as it did fro
 game keeps none, a save has the other players' units in it. A record without its saves still works.
 
 **The map** is the first `.gz` file in `NAME.maxsaves` when it did not come with the game (not in test games, which are
-played on installed maps): the WRL file as it was when the game began. The Game Records screen and the replay take it
+played on installed maps): the WRL file as it was when the game began. The Game Replays screen and the replay take it
 when that map is not installed, unpacked to `game_records/replay.wrl`, and Restart adds it to the `maps` folder. It is
 used only when its checksum is the one in `map_key`.
 

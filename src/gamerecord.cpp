@@ -118,6 +118,8 @@ struct GameRecordPlan {
 std::optional<GameRecordPlan> GameRecord_Plan;
 /* the choice for this game until the first turn ends and the files are changed; GameRecord_Name is still the old one */
 std::optional<GameRecordPlan> GameRecord_Pending;
+/* the player chose what becomes of the later turns of the record when this game was loaded */
+bool GameRecord_IsBranch{false};
 /* the file of a map that did not come with the game, until it is written with the first line; empty for none */
 std::filesystem::path GameRecord_MapPath;
 
@@ -703,7 +705,9 @@ void GameRecord_WriteMap() {
     return result;
 }
 
-/* Does with the files what the player chose when the game was loaded. When that fails the old record stays as it is. */
+/* Does with the files what the player chose when the game was loaded: at once for a save that is overwritten, else when
+ * the first turn ends. When that fails the old record stays as it is.
+ */
 void GameRecord_CarryOutChoice() {
     if (!GameRecord_Pending) {
         return;
@@ -789,6 +793,7 @@ void GameRecord_Init() {
 
     GameRecord_Name.clear();
     GameRecord_Pending.reset();
+    GameRecord_IsBranch = false;
     GameRecord_FinishedPath.clear();
     GameRecord_IsPlaying = false;
     GameRecord_SaveTurn = -1;
@@ -853,10 +858,10 @@ void GameRecord_TurnStart(bool is_loaded) {
     /* the record begins with this turn, a save makes it possible to play from there */
     const bool is_first = GameRecord_FirstLine.starts_with("{\"maxrec\"");
 
-    /* what is given up can have the save of this turn */
-    const bool is_new_branch = is_loaded && GameRecord_Pending;
+    /* what is given up can have the save of this turn; it can be gone as well when the game is loaded once more */
+    const bool is_new_branch = is_loaded && GameRecord_IsBranch;
 
-    if (!is_first && !is_new_branch && (is_loaded || GameManager_TurnCounter % GameRecord_SaveInterval != 0)) {
+    if (!is_first && !is_new_branch && GameManager_TurnCounter % GameRecord_SaveInterval != 0) {
         return;
     }
 
@@ -1020,6 +1025,15 @@ void GameRecord_LoadedFrom(const std::filesystem::path& path) {
         if (GameRecord_On) {
             GameRecord_Name = plan->record.filename().string();
             GameRecord_Pending = plan;
+            GameRecord_IsBranch = true;
+
+            /* at once, else the same save asks again each time it is loaded before a turn has ended; a game that is
+             * restarted from its record has no save but that record, so nothing is lost until it goes on
+             */
+            if (plan->choice == GAME_RECORD_CHOICE_OVERWRITE &&
+                !std::filesystem::equivalent(path, GameRecord_GetRestartPath(), error)) {
+                GameRecord_CarryOutChoice();
+            }
 
         } else {
             GameRecord_Name.clear();

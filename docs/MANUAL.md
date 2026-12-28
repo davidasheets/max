@@ -309,7 +309,7 @@ with the game.
 | Safety | Remove lost units | `repair_lost_units` (1) | see Remove lost units |
 | Safety | Safe AI turn save | `safe_save` (1) | see Safe AI turn save |
 | Safety | Autosave backups | `autosave_backups` (6, 1 to 50) | how many older autosaves are kept as `save10.bak`, `save10.ba1`, ..., see Autosaves |
-| Safety | Record the game | `game_record` (game, 1) | what every team does in each turn, and a save every 10 turns, go to files, see Game records (also in network games, where it holds only your own team; Original game leaves it as it is) |
+| Safety | Save a replay | `game_record` (game, 1) | a replay with what every team does in each turn, and a save every 10 turns, goes to files, see Game replays (also in network games, where it holds only your own team; Original game leaves it as it is) |
 
 ### Original game
 
@@ -1068,9 +1068,9 @@ A click on the selected unit opens its menu. Unit menus (More Preferences, Displ
 looks:
 
 - **One color** (default): one column of red buttons, as in the original game.
-- **Color groups**: one column with a gap between the groups, each in its color: red for work (Build, Attack, Repair),
-  blue for cargo, yellow for moving and joining other units, violet for upgrades, gray for the state of the unit (Sentry,
-  Done, Remove).
+- **Color groups**: one column in which the buttons of a group stand together in a color of their own: red for work
+  (Build, Attack, Repair), blue for cargo, yellow for moving and joining other units, violet for upgrades, gray for the
+  state of the unit (Sentry, Done, Remove).
 - **Sub-menus**: the same colors, but buttons that belong together are behind one button with an arrow. A click on it
   opens them beside the menu, a second click closes them.
 
@@ -1428,6 +1428,9 @@ when zoomed in as far as the survey display shows its numbers. A survey marker w
 while the survey display is on; the empty circle that the survey display puts on surveyed squares without resources is
 replaced by the debris circle. Debris Value is dimmed while Debris is off; its setting is
 `show_rubble_material`.
+
+A unit that you see on a piece of debris stays easy to recognize: the value moves to the lower right corner, without the
+ring, and small debris loses its stripes while the unit stands there.
 
 Debris that a bulldozer of the player stands on without clearing it flashes: every other moment its stripes
 disappear and its Debris Value circle turns solid with a black number, so a bulldozer that was parked on debris and
@@ -2459,57 +2462,59 @@ entries of units that are no longer in the game and entries on squares where a u
 every game you load (it is not kept in the save file) and not to network games; each removal is written to the log
 as `Map hash: removed ...`.
 
-### Game records
+### Game replays
 
-With Record the game (Rules dialog, Safety page, `game_record`, on by default) the game writes down what every team
-does, turn by turn: what each builder and factory builds and at which speed, where the units go and what they carry,
+With Save a replay (Rules dialog, Safety page, `game_record`, on by default) the game writes a replay of itself: what
+every team does, turn by turn: what each builder and factory builds and at which speed, where the units go and what they carry,
 stores and income, the research centers' topics, the upgrades paid for, who hit and destroyed whom, and what each team
-saw: the area it scans, the enemies it sees or lost sight of, and whether it saw who fired at it. Also in the record:
+saw: the area it scans, the enemies it sees or lost sight of, and whether it saw who fired at it. Also in the replay:
 the way of every unit, the order of all moves, shots and jobs, ammo, rubble, the deposits of the map and what each team
-surveyed, and the turns left for research. The records are made to look at a finished game and to compare your choices
-with those of the computer players. Recording does not change how the game plays.
+surveyed, and the turns left for research. Replays are made to look at a finished game and to compare your choices
+with those of the computer players. Saving one does not change how the game plays.
 
 Every game has a file of its own, `game_records/DATE_TIME.maxrec` in the game folder (the folder of `settings.json`),
 which grows by a few KB each turn: about 1.5 megabytes for 160 turns with four teams. Next to it `DATE_TIME.maxsaves`
 keeps a packed save of the first and of every 10th turn, about 1.6 megabytes for 160 turns, so a game can be played on
 from there (Restart in the replay, below). A map that did not come with the game, such as a random map or one from the
-map editor, is packed into it as well (about 0.5 megabytes more), so the record works without the map installed, also
-on another computer: copy both files. Records begun with an older version do not have the map. Delete the files
-whenever you like, on the Game Records screen or in the file manager; a game whose record is gone begins a new one.
-Save files do not grow, they only hold the name of the record.
+map editor, is packed into it as well (about 0.5 megabytes more), so the replay works without the map installed, also
+on another computer: copy both files. Replays begun with an older version do not have the map. Delete the files
+whenever you like, on the Game Replays screen or in the file manager; a game whose replay is gone begins a new one.
+Save files do not grow, they only hold the name of the replay.
 
-The switch belongs to the game, so each game can be recorded or not:
+The switch belongs to the game, so each game can have a replay or not:
 
 - Rules... before a game (main menu, Options Menu) sets what new games start with.
 - Rules... in the Preferences of a running game switches the game you are playing. Switched on in the middle of a game,
-  the record starts with the state of that turn; switched off, the turns until you switch it on again are missing.
+  the replay starts with the state of that turn; switched off, the turns until you switch it on again are missing.
 - A save keeps the switch of its game. A game saved before this existed takes the setting.
 
-A game that is loaded goes on in the same file. When you load a save from a turn that the record has already gone past,
-the game asks what should happen to the record (the replay):
+A game that is loaded goes on in the same file. When you load a save from a turn that the replay has already gone past,
+the game asks what should happen to the replay:
 
-- **Overwrite the replay:** the record goes on from the turn of the save, its later turns are lost.
-- **Create a new replay:** the turns before the save are copied to a new record, which goes on from there. The old one
+- **Overwrite the replay:** it goes on from the turn of the save, its later turns are lost.
+- **Create a new replay:** the turns before the save are copied to a new replay, which goes on from there. The old one
   stays as it is. This is what is marked at first.
-- **Turn off the replay:** the game is not recorded any more, the old record stays as it is. Record the game (Rules in the
-  Preferences) switches it on again, with a new record.
+- **Turn off the replay:** the game goes on without one, the old replay stays as it is. Save a replay (Rules in the
+  Preferences) switches it on again, with a new replay.
 - **Cancel:** the game is not loaded.
 
-The files change when the first turn after the load ends, so a look into an old save loses nothing. There is no question
-when no finished turn would be lost, in network games, and when the game is not recorded or its record is gone. A record
-that was loaded into with an older version can hold turns that were given up; the reader leaves them out.
+Overwrite removes the later turns as soon as the save is loaded, so the same save does not ask again until you have
+played on from it. The other choices change files when the first turn after the load ends, and so does Overwrite when you
+restart from a replay. There is no question when no finished turn would be lost, in network games, and when the game
+has no replay or its file is gone. A replay that was loaded into with an older version can hold turns that were given
+up; the reader leaves them out.
 
 The files hold what all teams do, also what you could not see in the game, so look at the
-record of a running game only if you want to know. In a network game only your own team is recorded, without
-the deposits of the map and without saves.
+replay of a running game only if you want to know. The replay of a network game has only your own team, without the
+deposits of the map and without saves.
 
-The Records button at the top right of the Load screen (main menu Load Game, and the Files menu in a game; not in network
-games) opens the Game Records screen. The list on the left shows date and time each game began, its last turn and its
-map, the newest first; a click selects a record, the arrow keys, Page Up and Page Down move through the list, the mouse
+The Replays button at the top right of the Load screen (main menu Load Game, and the Files menu in a game; not in network
+games) opens the Game Replays screen. The list on the left shows date and time each game began, its last turn and its
+map, the newest first; a click selects a replay, the arrow keys, Page Up and Page Down move through the list, the mouse
 wheel scrolls it. On the right are:
 
-- the map with the units and buildings at the end of the record, in the colors of their teams;
-- map size, the turns in the record, whether you won, lost or left the game, the game version and the size of the record
+- the map with the units and buildings at the end of the replay, in the colors of their teams;
+- map size, the turns in the replay, whether you won, lost or left the game, the game version and the size of the replay
   with its saves;
 - each team with its clan, units, buildings, the enemy units and buildings it destroyed, and its own that were lost. A
   computer player goes by its strategy. Roads, connectors and mines do not count.
@@ -2517,18 +2522,18 @@ wheel scrolls it. On the right are:
 Show all teams at the bottom right of the map (a click, or the A key) shows or hides the other teams. It is on for a
 game that is over and off for one that is not, so a look at the list gives nothing away: the numbers of hidden teams are
 "-" and the map has only your own units (none when several human players share the computer). Each time you select a
-record it starts that way again. The record of a network game has only your own team, so there is nothing to show.
+replay it starts that way again. The replay of a network game has only your own team, so there is nothing to show.
 
-A click on the small box of a row (or Mark, or Space) marks the record; Delete deletes the marked records with their
-saves, or the selected one when none is marked, after a question. Folder opens the folder of the records, Return (or
+A click on the small box of a row (or Mark, or Space) marks the replay; Delete deletes the marked replays with their
+saves, or the selected one when none is marked, after a question. Folder opens the folder of the replays, Return (or
 Esc) goes back to the Load screen. Help explains the parts of the screen.
 
 ### Replay of a game
 
-Replay plays a recorded game turn by turn on a simple map, with a war diary beside it. It opens with the Replay button
-on the end screen of a recorded game, and with the Replay button (or the R key) on the Game Records screen for the
-selected record. It uses the whole window, so a larger window has a larger map. Watching changes nothing in the game
-or the record.
+A replay plays a game again turn by turn on a simple map, with a war diary beside it. It opens with the Replay button
+on the end screen of a game, and with the Replay button (or the R key) on the Game Replays screen for the
+selected replay. It uses the whole window, so a larger window has a larger map. Watching changes nothing in the game
+or the replay.
 
 - **The map** shows units as small and buildings as larger marks in the colors of their teams, as they stood at the end
   of the turn. A white cross is a unit or building destroyed in the turn, a yellow frame the place of the diary line of
@@ -2541,16 +2546,16 @@ or the record.
   its turn.
 - **The slider** goes to any turn, red marks are turns with losses. The buttons below go to the first turn, play
   backwards, one turn back, play or pause, one turn on, to the last turn, and change the speed (1 to 16 turns a second).
-- **Export** writes the diary as `DATE_TIME.html` next to the record, to read or share it in a browser. Delete on the
-  Game Records screen deletes it too.
-- **Restart** (when the replay was opened from the Game Records screen) plays the game on from a turn of the record. The
-  start of the first and of every 10th turn is saved with the record; white marks at the lower edge of the slider show
+- **Export** writes the diary as `DATE_TIME.html` next to the replay, to read or share it in a browser. Delete on the
+  Game Replays screen deletes it too.
+- **Restart** (when the replay was opened from the Game Replays screen) plays the game on from a turn of the replay. The
+  start of the first and of every 10th turn is saved with the replay; white marks at the lower edge of the slider show
   these turns, and the button takes the last one up to the turn shown. The game loads like a saved game, and you choose
-  what happens to the record as for a save of an earlier turn (see Game records): overwrite it from there, go on in a new
-  one that has the turns before, or record no more. A map that is not
-  installed, but kept with the record, is added to your `maps` folder; the question says so, and a map of yours with the
+  what happens to the replay as for a save of an earlier turn (see Game replays): overwrite it from there, go on in a new
+  one that has the turns before, or go on without one. A map that is not
+  installed, but kept with the replay, is added to your `maps` folder; the question says so, and a map of yours with the
   same file name stays as it is. Without either the game cannot be restarted. In a running game Restart leaves that game
-  like loading a save does, so save it first. Records of network games have no saves, so there is no Restart.
+  like loading a save does, so save it first. Replays of network games have no saves, so there is no Restart.
 
 | Key | Does |
 |---|---|
@@ -2565,13 +2570,13 @@ or the record.
 | ? | help |
 | Esc | back |
 
-A replay shows no more than the Game Records screen: for a game that is not over only your own team's view, unless Show
+A replay shows no more than the Game Replays screen: for a game that is not over only your own team's view, unless Show
 all teams is checked there, and for a network game only your own team. The button is off when nothing may be shown, e.g.
 for a running game with several human players at one computer.
 
-### Reader for game records
+### Reader for game replays
 
-`tools/gamerecord/gamerecord.py` (Python 3) shows a record turn by turn, see `docs/game-record.md`. It shows all teams,
+`tools/gamerecord/gamerecord.py` (Python 3) shows a replay turn by turn, see `docs/game-record.md`. It shows all teams,
 also of a game that is not over.
 
 ### Bug reports

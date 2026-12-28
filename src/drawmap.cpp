@@ -648,6 +648,27 @@ static bool DrawMap_IsRubbleAwaitingBulldozer(UnitInfo* unit) {
     return false;
 }
 
+bool DrawMap_IsUnitOnDebris(UnitInfo* debris) {
+    const auto units = Hash_MapHash[Point(debris->grid_x, debris->grid_y)];
+
+    if (units) {
+        for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+            /* a unit that the player does not see must not give itself away */
+            if (!((*it).flags & GROUND_COVER) && (*it).hits > 0 && (*it).GetOrder() != ORDER_IDLE &&
+                ((*it).IsVisibleToTeam(GameManager_PlayerTeam) || GameManager_MaxSpy)) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+/* a unit on the debris stays clear to see, only the flashing debris under a waiting bulldozer keeps all its marks */
+static bool DrawMap_IsRubbleCovered(UnitInfo* unit) {
+    return DrawMap_IsUnitOnDebris(unit) && !(DrawMap_FlashRubble && DrawMap_IsRubbleAwaitingBulldozer(unit));
+}
+
 /* the hatch of flashing debris is left out, and its number inverted, in the off half of the flash */
 static bool DrawMap_IsRubbleFlashedOff(UnitInfo* unit) {
     return DrawMap_FlashRubble && DrawMap_IsFlashOffPhase() && DrawMap_IsRubbleAwaitingBulldozer(unit);
@@ -3126,7 +3147,10 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
         unit->Render(group->GetBounds2());
     }
 
-    if (mark_color >= 0 && !DrawMap_IsRubbleFlashedOff(unit)) {
+    /* the hatch of large debris shows beside the unit that stands on one of its squares */
+    const bool is_covered = mark_color >= 0 && unit->GetUnitType() == SMLRUBLE && DrawMap_IsRubbleCovered(unit);
+
+    if (mark_color >= 0 && !is_covered && !DrawMap_IsRubbleFlashedOff(unit)) {
         DrawMap_RenderMarker(group, unit, static_cast<Color>(mark_color), mark_picture_only ? &before : nullptr);
     }
 
@@ -3772,6 +3796,17 @@ void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed)
 
         ulx = std::clamp(ulx, 0, WindowManager_MapWidth - tile_size);
         uly = std::clamp(uly, 0, WindowManager_MapHeight - tile_size);
+
+        /* the number is small and in the corner, without the ring */
+        if (DrawMap_IsRubbleCovered(unit)) {
+            const int32_t margin = DrawMap_StatusMarkMargin + 1;
+
+            DrawMap_RenderCornerNumber(window, unit->storage, ulx + tile_size - margin, uly + tile_size - margin,
+                                       DrawMap_GetCornerNumberScale(), static_cast<uint8_t>(DrawMap_ColorDebris), true,
+                                       Rect{0, 0, WindowManager_MapWidth, WindowManager_MapHeight});
+
+            continue;
+        }
 
         const std::string text = std::to_string(unit->storage);
 

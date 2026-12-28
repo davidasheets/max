@@ -29,7 +29,7 @@
 #include "gamerecordfolder.hpp"
 #include "saveload.hpp"
 
-/* The Game Records screen (item 318), opened by the Records button of the Load screen: the game records of the game
+/* The Game Replays screen (item 318), opened by the Replays button of the Load screen: the game records of the game
  * folder with map, turns, result and the numbers of each team; records can be marked and deleted and their folder
  * opened. What the other teams had shows only once the game is over. The Replay button shows a record turn by turn
  * (replaymenu.hpp).

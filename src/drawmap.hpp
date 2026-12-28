@@ -141,6 +141,9 @@ bool DrawMap_IsWaitingForOrders(UnitInfo* unit);
  */
 [[nodiscard]] int32_t DrawMap_GetBuildTurnsLeft(const UnitInfo* unit);
 
+/* A unit that the player sees stands on the (upper left) square of \p debris: the value of the debris makes room. */
+[[nodiscard]] bool DrawMap_IsUnitOnDebris(UnitInfo* debris);
+
 /* A building of the player whose popup menu offers the Start button (switched off, stopped or not running). */
 bool DrawMap_IsBuildingOff(UnitInfo* unit);
 

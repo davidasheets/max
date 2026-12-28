@@ -34,10 +34,10 @@ class UnitValues;
 /* The game record: a small text file per game (game_records in the preferences folder) with the state at the start and
  * what every turn changed: units and buildings, what they build and how fast, stores, research, paid upgrades and
  * hits, and what every team saw. It is made to look at finished games, above all to compare what a player does with
- * what the computer players do (tools/gamerecord, docs/game-record.md). The Game Records screen (gamerecordmenu.hpp)
+ * what the computer players do (tools/gamerecord, docs/game-record.md). The Game Replays screen (gamerecordmenu.hpp)
  * lists the records. Recording changes nothing in the game.
  *
- * Whether a game is recorded belongs to the game ("Record the game" in the Rules dialog): a new game takes it from the
+ * Whether a game is recorded belongs to the game ("Save a replay" in the Rules dialog): a new game takes it from the
  * setting game_record, it can be changed while the game is played, and the save file keeps it, with the name of the
  * record. A game that is loaded goes on in the same file with a line "load". When the record has later turns than the
  * save, the player chooses what becomes of them (recordchoicemenu.hpp). In a network game only the player's own team is
@@ -107,7 +107,10 @@ enum GameRecordChoice : int32_t {
  */
 [[nodiscard]] bool GameRecord_FindRecord(const std::string& state, int32_t turn, std::filesystem::path& record,
                                          GameRecordCut& cut);
-/* The player has chosen for the save \p save, which is loaded next. The files change with the first turn that ends. */
+/* The player has chosen for the save \p save, which is loaded next. A record that is overwritten loses its later turns
+ * when the save is loaded, otherwise (also when a game is restarted from its record) the files change with the first
+ * turn that ends.
+ */
 void GameRecord_SetChoice(const std::filesystem::path& save, const std::filesystem::path& record,
                           const GameRecordCut& cut, GameRecordChoice choice);
 /* there was nothing to choose, or the player loads no game */

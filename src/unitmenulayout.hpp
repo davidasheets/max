@@ -66,9 +66,8 @@ struct UnitMenuItem {
     [[nodiscard]] bool operator==(const UnitMenuItem& other) const = default;
 };
 
-/* the room around and between the buttons, and what a gap between two groups adds to it */
+/* the room around and between the buttons, the same in all styles */
 constexpr int32_t UNITMENU_SPACE{3};
-constexpr int32_t UNITMENU_GROUP_GAP{5};
 
 /* The column of the menu from top to bottom. The buttons are given in the order of their keys. */
 [[nodiscard]] std::vector<UnitMenuItem> UnitMenu_GetItems(const std::vector<UnitMenuEntry>& entries,

@@ -51,23 +51,23 @@ TEST(UnitMenuTest, PlainStyleIsTheMenuOfTheOriginalGame) {
     EXPECT_EQ(UnitMenu_GetHeight(items, HEIGHT), 9 * HEIGHT + 10 * 3);
 }
 
-TEST(UnitMenuTest, GroupsStandTogetherWithAGapBetween) {
+TEST(UnitMenuTest, GroupsStandTogetherWithoutAGapBetween) {
     const auto items = UnitMenu_GetItems(ENGINEER, UNITMENU_STYLE_COLORS, HEIGHT);
 
     EXPECT_EQ(GetEntries(items), (std::vector<int32_t>{0, 1, 2, 3, 5, 4, 8, 6, 7}));
-    EXPECT_EQ(items[1].offset - items[0].offset, 28);
+    EXPECT_EQ(items[1].offset - items[0].offset, 23);
     EXPECT_EQ(items[2].offset - items[1].offset, 23);
-    EXPECT_EQ(UnitMenu_GetHeight(items, HEIGHT), 9 * HEIGHT + 10 * 3 + 3 * 5);
+    EXPECT_EQ(UnitMenu_GetHeight(items, HEIGHT), 9 * HEIGHT + 10 * 3);
 }
 
 TEST(UnitMenuTest, SubMenusHoldWhatBelongsTogether) {
     const auto items = UnitMenu_GetItems(ENGINEER, UNITMENU_STYLE_SUBMENUS, HEIGHT);
 
     EXPECT_EQ(items, (std::vector<UnitMenuItem>{{0, UNITMENU_GROUP_WORK, 3},
-                                                 {-1, UNITMENU_GROUP_CARGO, 31},
-                                                 {-1, UNITMENU_GROUP_JOIN, 59},
-                                                 {6, UNITMENU_GROUP_STATE, 87},
-                                                 {7, UNITMENU_GROUP_STATE, 110}}));
+                                                 {-1, UNITMENU_GROUP_CARGO, 26},
+                                                 {-1, UNITMENU_GROUP_JOIN, 49},
+                                                 {6, UNITMENU_GROUP_STATE, 72},
+                                                 {7, UNITMENU_GROUP_STATE, 95}}));
 
     EXPECT_EQ(GetEntries(UnitMenu_GetSubMenu(ENGINEER, UNITMENU_GROUP_CARGO, HEIGHT)),
               (std::vector<int32_t>{1, 2, 3, 5}));

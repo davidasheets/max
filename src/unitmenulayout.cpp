@@ -48,10 +48,6 @@ std::vector<UnitMenuItem> UnitMenu_GetItems(const std::vector<UnitMenuEntry>& en
     int32_t offset{UNITMENU_SPACE};
 
     const auto add = [&](int32_t entry, UnitMenuGroup group) {
-        if (style != UNITMENU_STYLE_PLAIN && !result.empty() && result.back().group != group) {
-            offset += UNITMENU_GROUP_GAP;
-        }
-
         result.push_back({entry, group, offset});
         offset += button_height + UNITMENU_SPACE;
     };

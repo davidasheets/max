@@ -258,6 +258,8 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Debris** [colour], with the **Debris value**: debris is drawn as a ring with its material inside.
   - The number is centred and has a black outline.
   - The ring is open, so units on the debris show through.
+- **Units on debris** stay easy to see: the value of the debris goes to the corner without its ring, and small debris has
+  no stripes (before, a Blue anti-aircraft unit under the blue marks was not to be seen).
 - **Flash under bulldozer**: debris with your bulldozer parked on it, not clearing, blinks.
 - **Upgradeable buildings, Upgradeable units** [colour]: upgrade arrows on what can be upgraded to the researched values.
 - **Idle constructors, Idle engineers, Idle surveyors** [colour each]: stripes on idle builders.
@@ -318,7 +320,7 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 
 ### Panels and reports
 - **Unit menus** ([issue 8](https://github.com/davidasheets/max/issues/8)), three styles (`unit_menu_style`): One color
-  (the original look, default), Color groups (one column with gaps, each group of buttons in a color of its own) and
+  (the original look, default), Color groups (one column, each group of buttons in a color of its own) and
   Sub-menus (colored groups; Cargo, Join, Upgrade, Auto and Sentry open beside their button, the menu stays in view).
   In the two new styles Auto of builders is called Refill, and Sentry of units that cannot fire is called Park. The keys
   are the same in all three. Core with unit tests in `src/unitmenulayout.cpp`.
@@ -982,28 +984,30 @@ Found by playing, not reported as an issue:
   building kept its own square as the site, which at the edge of the map wrote outside the map's memory (crash).
 - **Settings and loadouts:** both are written the same safe way. An unreadable `settings.json` is kept as
   `settings.json.broken`.
-- **Game records (#318):** a file per game with what every team built, bought, researched, moved, lost and saw in each
+- **Game replays (#318):** a file per game with what every team built, bought, researched, moved, lost and saw in each
   turn (`game_records` in the game folder, about 1.5 megabytes for 160 turns with four teams), with ways, shots and jobs
   in their order, ammo, rubble, deposits, surveys and research, to compare the player's choices with the computer
-  players'. Record the game on the Safety page of the Rules dialog switches it for each game (`game_record`, on by
+  players'. Save a replay on the Safety page of the Rules dialog switches it for each game (`game_record`, on by
   default); a save keeps the switch, and a loaded game goes on in its file. When a save of an earlier turn is loaded, a
-  dialog asks whether to overwrite the later turns, to go on in a new record with a copy of the turns before, to record
-  no more, or not to load (`src/recordchoicemenu.cpp`); Restart of a replay asks the same, its record began with the
-  restarted turn before. A network game records only the own team.
-  Recording does not change the game. `tools/gamerecord/gamerecord.py` reads the files (`docs/game-record.md`); test
-  games make one with `"record": true`. A map that did not come with the game is packed into the record's `.maxsaves`
-  file, so the record can be shown and played on where the map is not installed. A packed save of every 10th turn is kept with the record (`.maxsaves`, about 1.6
+  dialog asks whether to overwrite the later turns, to go on in a new replay with a copy of the turns before, to go
+  on without one, or not to load (`src/recordchoicemenu.cpp`). Overwrite removes the later turns as soon as the save is loaded,
+  so it is not asked again for the same save until a turn was played. Restart asks the same, its
+  replay began with the restarted turn before. The replay of a network game has only the own team. Replays do not change
+  the game. `tools/gamerecord/gamerecord.py` reads the files (`docs/game-record.md`); test
+  games make one with `"record": true`. A map that did not come with the game is packed into the replay's `.maxsaves`
+  file, so the replay can be shown and played on where the map is not installed. A packed save of every 10th turn is kept with the replay (`.maxsaves`, about 1.6
   megabytes for 160 turns), to play on from there or to let the computer players do it (`gamerecord.py saves`). The Game
-  Records screen (Records button of the Load screen, `src/gamerecordmenu.cpp`) lists the records with the map, the
+  Replays screen (Replays button of the Load screen, `src/gamerecordmenu.cpp`) lists the replays with the map, the
   result and the numbers of each team, and deletes them; Show all teams shows or hides the other teams, on when the game
-  is over and off until then.
-- **Replay with war diary (#315):** plays a game record turn by turn on a simple map, from the end screen or the Game
-  Records screen: forwards and backwards at 1 to 16 turns a second, a slider with the turns of losses marked, the view
+  is over and off until then. The files, the setting and the sources keep their first name, "record"; button, screen and
+  texts said Records before.
+- **Replay with war diary (#315):** plays a game replay turn by turn on a simple map, from the end screen or the Game
+  Replays screen: forwards and backwards at 1 to 16 turns a second, a slider with the turns of losses marked, the view
   of one team with its fog, and a diary of the main events in six languages that can be saved as an HTML page. It shows
-  no more than the Game Records screen allows. `src/gamereplay.cpp` (reading and diary, unit tests),
-  `src/replaymenu.cpp` (screen). Restart plays the game on from the last turn whose start was saved with the record
-  (first and every 10th turn, white marks on the slider), for a replay opened from the Game Records screen.
-  A map that is missing, but kept with the record, is added to the `maps`
+  no more than the Game Replays screen allows. `src/gamereplay.cpp` (reading and diary, unit tests),
+  `src/replaymenu.cpp` (screen). Restart plays the game on from the last turn whose start was saved with the replay
+  (first and every 10th turn, white marks on the slider), for a replay opened from the Game Replays screen.
+  A map that is missing, but kept with the replay, is added to the `maps`
   folder for it.
 - **Control groups**, **factory rally points**, the **research default topic**, the **Points and Turns buttons** and the
   **display buttons and zoom** (#132) are kept in the save file.

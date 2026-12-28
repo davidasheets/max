@@ -154,6 +154,23 @@ TEST_F(BuildTurnsLeftTest, TheCornerOfAFactoryIsTaken) {
     EXPECT_FALSE(DrawMap_HasCountdownInCorner(21, 21));
 }
 
+/* the marks of debris make room for a unit on it, but only for one that the player sees */
+TEST_F(BuildTurnsLeftTest, DebrisMakesRoomForAUnitThatIsSeen) {
+    const auto debris = AddReal(SMLRUBLE, PLAYER_TEAM_GREEN, 1, 10, 10);
+    const auto beside = AddReal(SP_FLAK, PLAYER_TEAM_GREEN, 2, 11, 10);
+
+    beside->SetVisibleToTeam(PLAYER_TEAM_RED, true);
+    EXPECT_FALSE(DrawMap_IsUnitOnDebris(debris.Get()));
+
+    const auto enemy = AddReal(SP_FLAK, PLAYER_TEAM_GREEN, 3, 10, 10);
+
+    enemy->SetVisibleToTeam(PLAYER_TEAM_RED, false);
+    EXPECT_FALSE(DrawMap_IsUnitOnDebris(debris.Get()));
+
+    enemy->SetVisibleToTeam(PLAYER_TEAM_RED, true);
+    EXPECT_TRUE(DrawMap_IsUnitOnDebris(debris.Get()));
+}
+
 TEST_F(GameTest, TheSurveyNumbersHaveThreeStyles) {
     EXPECT_EQ(Survey_GetNumberStyle(), SURVEY_NUMBERS_RING);
 

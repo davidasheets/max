@@ -144,13 +144,13 @@ In network games everyone plays by the host's rules.
 - Autosave keeps backups (Autosaves screen); saves asked for during computer turns wait for a calm moment; loading
   repairs damage left by older versions; F12 writes a bug report with a screenshot, the save and the logs.
   `[AILOG ON]`, typed on the map, writes down what the computer players decide and why.
-- **Game records.** Every game writes what each team did and saw per turn to a file, with a save every 10 turns, to look
-  at your own play after the game (`docs/game-record.md`); Record the game in the Rules dialog switches it for each
-  game. The Records button of the Load screen lists the games with map, result and team numbers, and deletes records.
-- **Replay with war diary.** Replay on the end screen, or on the Game Records screen, plays a recorded game turn by turn
+- **Game replays.** Every game writes what each team did and saw per turn to a file, with a save every 10 turns, to look
+  at your own play after the game (`docs/game-record.md`); Save a replay in the Rules dialog switches it for each
+  game. The Replays button of the Load screen lists the games with map, result and team numbers, and deletes replays.
+- **Replay with war diary.** Replay on the end screen, or on the Game Replays screen, plays a recorded game turn by turn
   on a simple map: play, pause, backwards, faster, or drag the slider to any turn. Click a team to see the game through
   its eyes. The war diary beside the map tells the story of the game, a click on a line goes to its turn, and Export
   saves it as a page for the browser. Restart plays the game on from the start of the first or of any 10th turn, to try
-  another way. New records keep a random or custom map with them, so they also play where
+  another way. New replays keep a random or custom map with them, so they also play where
   the map is not installed.
 - Settings and texts: every new text is in English, French, German, Italian, Spanish and Russian.

@@ -135,12 +135,52 @@ TEST_F(RecordChoiceTest, OverwriteKeepsOneRecord) {
 
     Load(state, 4, GAME_RECORD_CHOICE_OVERWRITE);
 
-    /* a look into the save changes nothing */
-    EXPECT_EQ(GetLines(record), AllLines);
+    /* the later turns go at once */
+    EXPECT_EQ(GetLines(record), "start 1 t 1 t 2 t 3");
 
     Play(4, 5);
     EXPECT_EQ(GameRecordFolder_List(records).size(), 1u);
     EXPECT_EQ(GetLines(record), "start 1 t 1 t 2 t 3 load 4 t 4 t 5");
+}
+
+/* the same save loaded again and again before a turn has ended: one question is enough */
+TEST_F(RecordChoiceTest, OverwriteAsksOnce) {
+    Load(state, 4, GAME_RECORD_CHOICE_OVERWRITE);
+
+    const std::string again = GameRecord_SaveState();
+
+    for (const std::string& text : {state, again, state}) {
+        std::filesystem::path found;
+        GameRecordCut cut;
+
+        GameRecord_GameEnd();
+        ASSERT_TRUE(GameRecord_FindRecord(text, 4, found, cut));
+        EXPECT_EQ(found, record);
+        EXPECT_LT(cut.last_lost_turn, 0);
+
+        GameRecord_ClearChoice();
+        ASSERT_TRUE(GameRecord_LoadState(text));
+        GameManager_TurnCounter = 4;
+        GameRecord_LoadedFrom(save);
+        GameRecord_GameStart();
+        EXPECT_EQ(GetLines(record), "start 1 t 1 t 2 t 3");
+    }
+
+    Play(4, 4);
+    EXPECT_EQ(GameRecordFolder_List(records).size(), 1u);
+    EXPECT_EQ(GetLines(record), "start 1 t 1 t 2 t 3 load 4 t 4");
+}
+
+/* a restarted game is only in its record: nothing goes before a turn has ended */
+TEST_F(RecordChoiceTest, ARestartOverwritesWithTheFirstTurn) {
+    save = GameRecord_GetRestartPath();
+    std::ofstream(save) << "a save";
+
+    Load(state, 4, GAME_RECORD_CHOICE_OVERWRITE);
+    EXPECT_EQ(GetLines(record), AllLines);
+
+    Play(4, 4);
+    EXPECT_EQ(GetLines(record), "start 1 t 1 t 2 t 3 load 4 t 4");
 }
 
 TEST_F(RecordChoiceTest, ACopyHasTheTurnsBeforeTheSave) {
