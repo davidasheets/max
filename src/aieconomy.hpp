@@ -26,6 +26,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "enums.hpp"
 
@@ -208,14 +209,16 @@ void AiEconomy_ClearSettingsTeamConfig(int32_t team);
 [[nodiscard]] int32_t AiEconomy_StepChoiceValue(int32_t row, int32_t value, int32_t direction);
 [[nodiscard]] int32_t AiEconomy_SnapChoiceValue(int32_t row, int32_t value);
 
-/* The AI Economy dialog shows the values on pages of related rows. */
-constexpr int32_t AI_ECONOMY_PAGE_COUNT{3};
-constexpr int32_t AI_ECONOMY_PAGE_ROWS{14};
-/* the rows of \p page, up to AI_ECONOMY_PAGE_ROWS */
-[[nodiscard]] int32_t AiEconomy_GetPageRows(int32_t page);
-/* the value shown in \p row of \p page */
-[[nodiscard]] int32_t AiEconomy_GetPageValue(int32_t page, int32_t row);
-[[nodiscard]] const char* AiEconomy_GetPageName(int32_t page);
+/* The AI Economy dialog shows the values in groups of related rows, in two columns. */
+struct AiEconomyGroup {
+    const char* name;
+    int32_t column;
+    std::vector<int32_t> values;
+};
+
+[[nodiscard]] std::vector<AiEconomyGroup> AiEconomy_GetGroups();
+/* the value is only on or off */
+[[nodiscard]] bool AiEconomy_IsSwitch(int32_t value);
 
 /* all values at once, of the settings and of the game being played */
 [[nodiscard]] AiEconomyTeamConfigs AiEconomy_GetSettingsTeamConfigs();

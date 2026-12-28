@@ -1804,6 +1804,8 @@ bool ResourceManager_LoadDataForTests(const std::filesystem::path& patches, cons
         ResourceManager_InitMissionManager();
     }
 
+    ResourceManager_LanguageManager->SetLanguage(ResourceManager_GetSystemLocale());
+
     return ResourceManager_Units->GetUnit("ENGINEER") && ResourceManager_LanguageManager->LoadFile(language.string()) &&
            ResourceManager_MissionManager->LoadMission(MISSION_CATEGORY_CUSTOM, "MISSION_CATEGORY_CUSTOM");
 }

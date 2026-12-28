@@ -68,6 +68,27 @@ TEST_F(SettingsFileTest, DefaultsFitTheSchema) {
     EXPECT_GT(count, 100u);
 }
 
+/* Upgradable buildings and units had one color: the units start with the one the player chose. */
+TEST_F(SettingsFileTest, UpgradableUnitsTakeTheSharedColor) {
+    LoadGameData();
+
+    /* one object like in the game, a second one at the same address would get the remembered values of the first */
+    Settings settings;
+
+    const auto load = [this, &settings](const std::string& colors) {
+        Write(R"({"$schema": "http://json-schema.org/draft-07/schema#", "author": "a", "copyright": "c", "license": "l",
+                  "settings": {"PREFERENCES": {)" +
+              colors + "}}}");
+        EXPECT_TRUE(settings.Load());
+
+        return settings.GetNumericValue("color_upgradable_units");
+    };
+
+    EXPECT_EQ(load(R"("color_upgradable": 45)"), 45);
+    EXPECT_EQ(load(R"("color_upgradable": 45, "color_upgradable_units": 7)"), 7);
+    EXPECT_EQ(load(R"("color_upgradable_units": 7, "color_upgradable": 45)"), 7);
+}
+
 TEST_F(SettingsFileTest, SettingsSurviveARestart) {
     LoadGameData();
 

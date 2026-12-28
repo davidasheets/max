@@ -57,11 +57,11 @@ constexpr int32_t MorePreferences_InfoUly{345};
 constexpr int32_t MorePreferences_InfoHeight{30};
 constexpr int32_t MorePreferences_ButtonsUly{383};
 
-/* The buttons of the dialogs: five or six do not fit in a row, so three and two or three are centered in the frame, a
- * button is 100 wide and 30 high. The Key list button (item 162) is the sixth; without it (switch key_reference off)
- * the second row has the Keys and AI buttons only.
+/* The buttons of the dialogs: they do not fit in a row, so three and one or two are centered in the frame, a button is
+ * 100 wide and 30 high. Without the Key list button (item 162, switch key_reference off) the second row has the AI
+ * button only.
  */
-constexpr int32_t MorePreferences_OptionCount{6};
+constexpr int32_t MorePreferences_OptionCount{5};
 constexpr int32_t MorePreferences_OptionWidth{100};
 constexpr int32_t MorePreferences_OptionHeight{30};
 constexpr int32_t MorePreferences_OptionGap{10};
@@ -87,7 +87,6 @@ enum MorePreferencesOption : int32_t {
     MORE_PREFERENCES_OPTION_RULES,
     MORE_PREFERENCES_OPTION_DISPLAYS,
     MORE_PREFERENCES_OPTION_CONTROLS,
-    MORE_PREFERENCES_OPTION_KEYS,
     MORE_PREFERENCES_OPTION_KEY_LIST,
     MORE_PREFERENCES_OPTION_AI,
 };
@@ -100,8 +99,6 @@ const char* MorePreferences_GetOptionName(int32_t option) {
             return _(de08);
         case MORE_PREFERENCES_OPTION_CONTROLS:
             return _(de09);
-        case MORE_PREFERENCES_OPTION_KEYS:
-            return _(de0a);
         case MORE_PREFERENCES_OPTION_KEY_LIST:
             return _(dec8);
         default:
@@ -119,8 +116,6 @@ const char* MorePreferences_GetOptionDescription(int32_t option) {
             return _(de0b);
         case MORE_PREFERENCES_OPTION_CONTROLS:
             return _(de0c);
-        case MORE_PREFERENCES_OPTION_KEYS:
-            return _(de0d);
         case MORE_PREFERENCES_OPTION_KEY_LIST:
             return _(decb);
         default:
@@ -163,7 +158,7 @@ const char* MorePreferences_GetOptionDescription(int32_t option) {
     return {ulx, uly, ulx + MorePreferences_OptionWidth, uly + MorePreferences_OptionHeight};
 }
 
-/* the hub of the settings dialogs: Rules, Displays, Controls, Keys and AI. Every setting is in one of them, each dialog
+/* the hub of the settings dialogs: Rules, Displays, Controls and AI. Every setting is in one of them, each dialog
  * keeps its values when it is accepted, so there is nothing to keep here, except the checkbox "Original game" that is
  * not in any of the dialogs: it switches the rules of the Rules dialog off without changing them.
  */
@@ -465,10 +460,6 @@ void MorePreferencesMenu::Run() {
 
             case MORE_PREFERENCES_KEY_OPTION + MORE_PREFERENCES_OPTION_CONTROLS: {
                 ControlsMenu_Edit();
-            } break;
-
-            case MORE_PREFERENCES_KEY_OPTION + MORE_PREFERENCES_OPTION_KEYS: {
-                KeysMenu_Edit();
             } break;
 
             case MORE_PREFERENCES_KEY_OPTION + MORE_PREFERENCES_OPTION_KEY_LIST: {

@@ -16,12 +16,12 @@ A short tour for players, screen by screen. Everything new can be switched off, 
   from your landing site (Computer opponent distance), or place them yourself (Pick computer sites). In a running game
   AI Difficulty (More Preferences, AI...) changes the level of all computers or of one; before a game it sets the level
   of all. Computer players do not cheat or see units out of their sight.
-- **AI rules.** Say which of the new rules the computer players use too (Rules, page AI Rules): repair units that
+- **AI rules.** Say which of the new rules the computer players use too (Rules > Computers): repair units that
   upgrade, builders that fill up at the store while they work, supply trucks that bring material to builders.
 - **Loadouts.** Save and load your Purchase Menu shopping as a loadout, and give each computer player a loadout of its
   own (Loadouts on the Custom Game Menu).
 - **Ending the game.** "Elimination only" plays until one team is left; nearly dead teams can be removed automatically
-  (Rules, Victory page).
+  (Rules > Game).
 
 ## On the map
 
@@ -41,12 +41,12 @@ A short tour for players, screen by screen. Everything new can be switched off, 
   go there (or to the nearest free square).
 - **Constructors and engineers:** Auto transfer takes missing material from a storage next to the builder; constructors
   build a line or a 4x4 block of buildings one after the other (Path and Square) and, with their own rules, roads,
-  bridges and platforms in 2x2 blocks (Rules, Construction page). A builder at work on a 2x2 site can now be reached from any of its
+  bridges and platforms in 2x2 blocks (Rules > Builders). A builder at work on a 2x2 site can now be reached from any of its
   four squares.
 - **Behavior panel.** Behavior in the top bar sets the mode new units of each type start in: Wait, Auto, Repair or Sentry.
-- **Turrets back on sentry** (Rules > Combat, off by default): a turret that you ordered to attack goes back to the mode
+- **Turrets back on sentry** (Rules > Game, off by default): a turret that you ordered to attack goes back to the mode
   of its type in the Behavior panel when the attack is over.
-- **Turret and sentry rules** (Rules > Combat, all off by default): a Stop button ends a turret's attack; turrets and
+- **Turret and sentry rules** (Rules > Game, all off by default): a Stop button ends a turret's attack; turrets and
   land and sea units on sentry fire at enemy buildings in range at the end of your turn, the most dangerous first (not
   in network games); a BLD ATK button next to Sentry picks which units do it.
 - **Top bar.** Move continues every unit that still has a path; Tasks lists unfinished things in three groups
@@ -61,7 +61,7 @@ A short tour for players, screen by screen. Everything new can be switched off, 
 - **Key list.** A Key list button on More Preferences, and F9 in a game, list every key with its current key, also the
   ones you changed.
 - **Unit menus in three styles.** As before, in colored groups, or in colored groups with sub-menus for cargo, joining
-  other units and upgrades (Displays, Panels, reports). The keys stay the same.
+  other units and upgrades (Displays > Units). The keys stay the same.
 - **Paths button.** In place of Names: shows on the map where all your units are going, whom they follow, the rally
   points of your factories and what your builders still have to build. The key above Tab (`) switches it, or shows it
   while you hold it. Unit paths can be triangles as before, one straight line, or lines along the way (Displays, Status
@@ -72,7 +72,7 @@ A short tour for players, screen by screen. Everything new can be switched off, 
 
 ## Units that work by themselves
 
-An Auto button in the unit's menu (rules on the Rules dialog, Automation and Auto safety pages):
+An Auto button in the unit's menu (Rules > Auto units):
 
 - **Surveyors** share the map instead of surveying the same squares; with Surveyor coverage on they mow it lane by lane.
 - **Bulldozers** clear the nearest debris and bring the material home.
@@ -80,7 +80,7 @@ An Auto button in the unit's menu (rules on the Rules dialog, Automation and Aut
   to builders that will run short; **scouts, AWACs and fast boats** explore what you have not seen for longest.
 - **Work areas:** Shift + Auto gives a unit a rectangle to stay in.
 - Auto units keep out of known enemy fire, and each kind can move at the start or the end of your turn (Controls).
-- **Attack history** (Rules, Auto safety page, off by default): your team remembers where its units were attacked, and auto
+- **Attack history** (Rules > Auto units, off by default): your team remembers where its units were attacked, and auto
   units keep out of those places for a number of turns, or until you see the place again with no enemy there. Type
   `[AUTOHIS]` on the map to see the areas outlined.
 
@@ -104,11 +104,11 @@ An Auto button in the unit's menu (rules on the Rules dialog, Automation and Aut
 - **Warnings** before a new building traps a builder or a bulldozer picks up more debris than it carries.
 - **Colours:** every mark and circle has a colour button.
 - **Ranges on grid lines:** weapon and scan ranges can follow the grid lines instead of a circle, so you see exactly which
-  squares are in range (Displays, Status marks; off by default).
+  squares are in range (Displays > Map; off by default).
 - **Remember enemy buildings and mines:** what you saw stays on the map, dimmed, when it goes out of sight, with the turn
-  you last saw it (Displays, Enemies; off by default).
+  you last saw it (Displays > Enemies; off by default).
 - **Danger at the stop:** rest the mouse on a square to see how much damage the enemies you know of can do to the selected
-  unit where it stops this turn (Displays, Enemies; off by default).
+  unit where it stops this turn (Displays > Enemies; off by default).
 - **Strategic view:** zoomed far out, units are clear symbols in their team's color instead of tiny pictures (cross =
   turret, diamond = armed, ring = builder, arrow = aircraft). Buildings keep their picture in a frame of that color.
   Farther out they are squares, and a number counts units close together.
@@ -126,7 +126,7 @@ In network games everyone plays by the host's rules.
 - They plan their economy better (mines first, fuel, upgrades, rich ground, gold), and many
   loops that wasted their turns or stalled the game are gone; their turns are much faster.
   Fast computer turns slow down to the normal speed while a computer unit you can see moves on your screen (Slow AI in
-  your view, Controls > Moves).
+  your view, Controls > Turns, moves).
 - The AI screen (More Preferences > AI) sets how they run their economy (presets such as Expansion,
   Industry, Turtle, Fortress) and research, for all computers or each one.
 - Builder and Creeper answer enemies that outrange them: they buy and research range until their missile launchers and
@@ -134,7 +134,7 @@ In network games everyone plays by the host's rules.
   Both put up their first turrets and a radar at once, so an early rush no longer finds them without cover.
 - Computer players no longer lose what they mine for want of room: they build stores in time and build faster while
   the stores fill up.
-- **Favorite unit** (Rules, Favorite Units page, off by default): some computer players put most of their gold and
+- **Favorite unit** (Rules > Computers, off by default): some computer players put most of their gold and
   research into one attack unit and build more of it: tank, missile launcher, assault gun, ground attack plane or scout.
   You choose how likely that is, how much of the gold it takes, which units can be picked,
   and whether the strategy names the unit (Air the plane, Fast attack the scout ...).
@@ -153,4 +153,8 @@ In network games everyone plays by the host's rules.
   saves it as a page for the browser. Restart plays the game on from the start of the first or of any 10th turn, to try
   another way. New replays keep a random or custom map with them, so they also play where
   the map is not installed.
-- Settings and texts: every new text is in English, French, German, Italian, Spanish and Russian.
+- **Settings in tabs.** Rules, Displays and Controls have tabs with groups of related settings, check boxes for the switches and
+  a larger help text. The keys are the last tab of Controls. Defaults and Reset color change the open tab only, Cancel
+  drops the changes of all tabs. The AI economy fits on one page, with a tab for each computer player.
+- **Own color for upgradeable units**, apart from that of upgradeable buildings.
+- Every new text is in English, French, German, Italian, Spanish and Russian.

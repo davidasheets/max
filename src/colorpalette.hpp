@@ -46,7 +46,8 @@ enum OverlayColorIndex : int32_t {
     OVERLAY_COLOR_IDLE_BUILDERS,
     OVERLAY_COLOR_IDLE_ENGINEERS,
     OVERLAY_COLOR_IDLE_SURVEYORS,
-    OVERLAY_COLOR_UPGRADABLE,
+    OVERLAY_COLOR_UPGRADABLE_BUILDINGS,
+    OVERLAY_COLOR_UPGRADABLE_UNITS,
     OVERLAY_COLOR_IN_RANGE,
     OVERLAY_COLOR_HIDDEN_IN_RANGE,
     OVERLAY_COLOR_STORAGE_BUILDINGS,
@@ -77,7 +78,8 @@ inline constexpr std::array<OverlayColor, OVERLAY_COLOR_COUNT> ColorPalette_Over
     {"color_idle_builders", COLOR_YELLOW}, /* idle constructors, the name of the setting is older */
     {"color_idle_engineers", 5},           /* amber, a bright orange */
     {"color_idle_surveyors", 45},          /* purple */
-    {"color_upgradable", COLOR_GREEN},
+    {"color_upgradable", COLOR_GREEN}, /* upgradable buildings, the name of the setting is older */
+    {"color_upgradable_units", COLOR_GREEN},
     {"color_in_range", COLOR_RED},  /* units in range of an enemy, they blink */
     {"color_hidden_in_range", 48},  /* light blue, units in range of an enemy that does not see them */
     {"color_storage_buildings", 3}, /* blue, the storage bars of buildings */

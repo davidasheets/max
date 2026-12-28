@@ -127,6 +127,7 @@ static int32_t DrawMap_ColorIdleBuilders{COLOR_YELLOW};
 static int32_t DrawMap_ColorIdleEngineers{5};
 static int32_t DrawMap_ColorIdleSurveyors{45};
 static int32_t DrawMap_ColorUpgradable{COLOR_GREEN};
+static int32_t DrawMap_ColorUpgradableUnits{COLOR_GREEN};
 static int32_t DrawMap_ColorInRange{COLOR_RED};
 /* light blue, palette index 48 (see colorpalette.hpp) */
 static int32_t DrawMap_ColorHiddenInRange{48};
@@ -1375,6 +1376,7 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const int32_t color_idle_engineers = read_color("color_idle_engineers");
     const int32_t color_idle_surveyors = read_color("color_idle_surveyors");
     const int32_t color_upgradable = read_color("color_upgradable");
+    const int32_t color_upgradable_units = read_color("color_upgradable_units");
     const int32_t color_in_range = read_color("color_in_range");
     const int32_t color_hidden_in_range = read_color("color_hidden_in_range");
     const bool mark_in_selected_enemy_range =
@@ -1422,7 +1424,8 @@ void DrawMap_UpdateOffBuildingMarkers() {
         color_off_buildings != DrawMap_ColorOffBuildings || color_off_generators != DrawMap_ColorOffGenerators ||
         color_debris != DrawMap_ColorDebris || color_idle_builders != DrawMap_ColorIdleBuilders ||
         color_idle_engineers != DrawMap_ColorIdleEngineers || color_idle_surveyors != DrawMap_ColorIdleSurveyors ||
-        color_upgradable != DrawMap_ColorUpgradable || color_in_range != DrawMap_ColorInRange ||
+        color_upgradable != DrawMap_ColorUpgradable ||
+        color_upgradable_units != DrawMap_ColorUpgradableUnits || color_in_range != DrawMap_ColorInRange ||
         color_hidden_in_range != DrawMap_ColorHiddenInRange ||
         mark_hidden_in_enemy_range != DrawMap_MarkHiddenInEnemyRange ||
         mark_in_selected_enemy_range != DrawMap_MarkInSelectedEnemyRange ||
@@ -1452,6 +1455,7 @@ void DrawMap_UpdateOffBuildingMarkers() {
     DrawMap_ColorIdleEngineers = color_idle_engineers;
     DrawMap_ColorIdleSurveyors = color_idle_surveyors;
     DrawMap_ColorUpgradable = color_upgradable;
+    DrawMap_ColorUpgradableUnits = color_upgradable_units;
     DrawMap_ColorInRange = color_in_range;
     DrawMap_ColorHiddenInRange = color_hidden_in_range;
     DrawMap_MarkHiddenInEnemyRange = mark_hidden_in_enemy_range;
@@ -1714,7 +1718,7 @@ void DrawMap_RenderMarker(UnitInfoGroup* group, UnitInfo* unit, Color color, con
     }
 }
 
-/* A small green up-arrow with a black outline in the upper right corner of the unit, kept to the dirty zone being
+/* A small up-arrow in the color of upgradable buildings or units with a black outline in the upper right corner of the unit, kept to the dirty zone being
  * drawn. It is about a fifth of a square, left out where a square is too small for it to be recognized.
  */
 void DrawMap_RenderUpgradeArrow(UnitInfoGroup* group, UnitInfo* unit) {
@@ -1729,6 +1733,8 @@ void DrawMap_RenderUpgradeArrow(UnitInfoGroup* group, UnitInfo* unit) {
     }
 
     WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const auto color =
+        static_cast<uint8_t>((unit->flags & STATIONARY) ? DrawMap_ColorUpgradable : DrawMap_ColorUpgradableUnits);
     const int32_t half_size = DrawMap_GetUnitHalfSize(unit);
     const int32_t unit_ulx =
         (((unit->x - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
@@ -1771,7 +1777,7 @@ void DrawMap_RenderUpgradeArrow(UnitInfoGroup* group, UnitInfo* unit) {
             const int32_t arrow_y = y - uly;
 
             if (is_arrow(arrow_x, arrow_y)) {
-                line[x] = static_cast<uint8_t>(DrawMap_ColorUpgradable);
+                line[x] = color;
 
             } else if (is_arrow(arrow_x - 1, arrow_y) || is_arrow(arrow_x + 1, arrow_y) ||
                        is_arrow(arrow_x, arrow_y - 1) || is_arrow(arrow_x, arrow_y + 1) ||

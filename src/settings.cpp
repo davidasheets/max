@@ -341,6 +341,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"color_idle_engineers", {5, "PREFERENCES"}},
     {"color_idle_surveyors", {45, "PREFERENCES"}},
     {"color_upgradable", {COLOR_GREEN, "PREFERENCES"}},
+    {"color_upgradable_units", {COLOR_GREEN, "PREFERENCES"}},
     {"color_in_range", {COLOR_RED, "PREFERENCES"}},
     {"color_hidden_in_range", {48, "PREFERENCES"}},
     {"color_storage_buildings", {3, "PREFERENCES"}},
@@ -625,6 +626,13 @@ static void Settings_RelaxAdditionalProperties(json& schema) {
                     }
                 }
             }
+        }
+
+        /* upgradable buildings and units had one color, the units start with it */
+        if (const auto color = m_loaded_settings->find("color_upgradable"); color != m_loaded_settings->end()) {
+            const auto shared_color = color->second;
+
+            m_loaded_settings->try_emplace("color_upgradable_units", shared_color);
         }
 
         result = true;

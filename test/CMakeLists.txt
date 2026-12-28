@@ -69,6 +69,8 @@ add_executable(
     ../src/taskorder.cpp
     unitmenulayout.cpp
     ../src/unitmenulayout.cpp
+    settingslayout.cpp
+    ../src/settingslayout.cpp
     researchbalance.cpp
     ../src/researchbalance.cpp
     displaymemory.cpp
@@ -230,6 +232,7 @@ if(NOT MAX_ENABLE_LTO)
 	    game/sentrymodes.cpp
 	    game/stopdanger.cpp
 	    game/settingsfile.cpp
+	    game/settingspages.cpp
 	    game/surveycoordination.cpp
 	    game/teamnumerals.cpp
 	    game/texts.cpp

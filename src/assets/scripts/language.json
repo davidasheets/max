@@ -1411,12 +1411,12 @@
 			"ru-RU": "Колесо листает"
 		},
 		"de41": {
-			"en-US": "On: the mouse wheel scrolls the lists, texts and pages of the menus and changes the sliders (reports, build, upgrade, purchase and repair menus, help, Save and Load, the pages of the settings dialogs, transfer and allocation) when the pointer is over them. Off: as in the original game, the wheel does nothing in the menus. The wheel zoom of the map does not change.",
-			"fr-FR": "Activé : la molette de la souris fait défiler les listes, textes et pages des menus et modifie les curseurs (menus de rapports, construction, mise à jour, achat et réparation, aide, Sauver et Charger, pages des boîtes de réglages, transfert et affectation) quand le pointeur est dessus. Désactivé : comme dans le jeu original, la molette ne fait rien dans les menus. Le zoom à la molette de la carte ne change pas.",
-			"de-DE": "Ein: Das Mausrad scrollt die Listen, Texte und Seiten der Menüs und verstellt die Regler (Berichte, Bau-, Upgrade-, Kauf- und Reparaturmenüs, Hilfe, Sichern und Laden, die Seiten der Einstellungsdialoge, Transfer und Verteilung), wenn der Zeiger darüber steht. Aus: wie im Originalspiel tut das Rad in den Menüs nichts. Der Radzoom der Karte bleibt unverändert.",
-			"it-IT": "On: la rotella del mouse scorre gli elenchi, i testi e le pagine dei menu e cambia i cursori (menu rapporti, costruzione, aggiornamenti, acquisto e riparazione, aiuto, Salva e Carica, pagine delle finestre di impostazioni, trasferimento e allocazione) quando il puntatore è sopra. Off: come nel gioco originale, la rotella non fa nulla nei menu. Lo zoom con la rotella sulla mappa non cambia.",
-			"es-ES": "Activado: la rueda del ratón desplaza las listas, textos y páginas de los menús y cambia los deslizadores (menús de informes, construir, mejoras, compra y reparación, ayuda, Guardar y Abrir, páginas de los diálogos de ajustes, transferencia y asignación) cuando el puntero está encima. Desactivado: como en el juego original, la rueda no hace nada en los menús. El zoom con la rueda del mapa no cambia.",
-			"ru-RU": "Вкл: колесо мыши прокручивает списки, тексты и страницы меню и меняет ползунки (меню рапортов, строительства, модернизации, покупки и ремонта, справка, «Сохр» и «Загрузить», страницы окон настроек, передача и распределение), когда указатель над ними. Выкл: как в оригинальной игре, колесо в меню ничего не делает. Масштаб карты колесом не меняется."
+			"en-US": "On: the mouse wheel scrolls the lists, texts and pages of the menus and changes the sliders (reports, build, upgrade, purchase and repair menus, help, Save and Load, the tabs of the settings dialogs, transfer and allocation) when the pointer is over them. Off: as in the original game, the wheel does nothing in the menus. The wheel zoom of the map does not change.",
+			"fr-FR": "Activé : la molette de la souris fait défiler les listes, textes et pages des menus et modifie les curseurs (menus de rapports, construction, mise à jour, achat et réparation, aide, Sauver et Charger, onglets des boîtes de réglages, transfert et affectation) quand le pointeur est dessus. Désactivé : comme dans le jeu original, la molette ne fait rien dans les menus. Le zoom à la molette de la carte ne change pas.",
+			"de-DE": "Ein: Das Mausrad scrollt die Listen, Texte und Seiten der Menüs und verstellt die Regler (Berichte, Bau-, Upgrade-, Kauf- und Reparaturmenüs, Hilfe, Sichern und Laden, die Reiter der Einstellungsdialoge, Transfer und Verteilung), wenn der Zeiger darüber steht. Aus: wie im Originalspiel tut das Rad in den Menüs nichts. Der Radzoom der Karte bleibt unverändert.",
+			"it-IT": "On: la rotella del mouse scorre gli elenchi, i testi e le pagine dei menu e cambia i cursori (menu rapporti, costruzione, aggiornamenti, acquisto e riparazione, aiuto, Salva e Carica, schede delle finestre di impostazioni, trasferimento e allocazione) quando il puntatore è sopra. Off: come nel gioco originale, la rotella non fa nulla nei menu. Lo zoom con la rotella sulla mappa non cambia.",
+			"es-ES": "Activado: la rueda del ratón desplaza las listas, textos y páginas de los menús y cambia los deslizadores (menús de informes, construir, mejoras, compra y reparación, ayuda, Guardar y Abrir, pestañas de los diálogos de ajustes, transferencia y asignación) cuando el puntero está encima. Desactivado: como en el juego original, la rueda no hace nada en los menús. El zoom con la rueda del mapa no cambia.",
+			"ru-RU": "Вкл: колесо мыши прокручивает списки, тексты и страницы меню и меняет ползунки (меню рапортов, строительства, модернизации, покупки и ремонта, справка, «Сохр» и «Загрузить», вкладки окон настроек, передача и распределение), когда указатель над ними. Выкл: как в оригинальной игре, колесо в меню ничего не делает. Масштаб карты колесом не меняется."
 		},
 		"de42": {
 			"en-US": "Early defense",
@@ -1477,9 +1477,9 @@
 		"de49": {
 			"en-US": "Eco-sphere share",
 			"fr-FR": "Part d'éco-sphères",
-			"de-DE": "Öko-Sphären-Anteil",
+			"de-DE": "Öko-Anteil",
 			"it-IT": "Quota ecosfere",
-			"es-ES": "Cuota de ecosferas",
+			"es-ES": "Cuota ecosferas",
 			"ru-RU": "Доля экосфер"
 		},
 		"de50": {
@@ -4145,29 +4145,13 @@
 			"es-ES": "Minas",
 			"ru-RU": "Шахты"
 		},
-		"d8b5": {
-			"en-US": "Building and defense",
-			"fr-FR": "Construction et défense",
-			"de-DE": "Bauen und Abwehr",
-			"it-IT": "Costruzione e difesa",
-			"es-ES": "Construcción y defensa",
-			"ru-RU": "Строительство и оборона"
-		},
-		"d8b7": {
-			"en-US": "The values are on two pages: what and how much the computer mines, and what it builds, its builders, surveyors and defense. The arrows switch the page.",
-			"fr-FR": "Les valeurs sont sur deux pages : ce que l'ordinateur extrait et en quelle quantité, puis ce qu'il construit, ses constructeurs, sondeurs et sa défense. Les flèches changent de page.",
-			"de-DE": "Die Werte stehen auf zwei Seiten: was und wie viel der Computer gewinnt, sowie was er baut, seine Baufahrzeuge, Gutachter und Abwehr. Die Pfeile wechseln die Seite.",
-			"it-IT": "I valori sono su due pagine: cosa e quanto estrae il computer, e cosa costruisce, i suoi costruttori, ricognitori e la difesa. Le frecce cambiano pagina.",
-			"es-ES": "Los valores están en dos páginas: qué y cuánto extrae el ordenador, y qué construye, sus constructores, rastreadores y su defensa. Las flechas cambian de página.",
-			"ru-RU": "Значения расположены на двух страницах: что и сколько добывает компьютер, и что он строит, его строители, сурвейеры и оборона. Стрелки переключают страницу."
-		},
 		"d8a8": {
-			"en-US": "Start new buildings",
-			"fr-FR": "Démarrer nouveaux bât.",
-			"de-DE": "Neue Gebäude starten",
-			"it-IT": "Avvia nuovi edifici",
-			"es-ES": "Comenzar edif. nuevos",
-			"ru-RU": "Запуск новых зданий"
+			"en-US": "Auto-start new buildings",
+			"fr-FR": "Démarrage auto des bâtiments",
+			"de-DE": "Neue Gebäude automatisch starten",
+			"it-IT": "Avvio auto dei nuovi edifici",
+			"es-ES": "Arranque auto de edificios nuevos",
+			"ru-RU": "Автозапуск новых зданий"
 		},
 		"d8a9": {
 			"en-US": "Eco-spheres, research centers and gold refineries start working as soon as they are built, as if Start was pressed. Off: they wait for Start, as in the original game.",
@@ -11878,12 +11862,12 @@
 			"ru-RU": "Клан"
 		},
 		"d752": {
-			"en-US": "Values of every computer player without values of its own. The arrows choose a single computer player.",
-			"fr-FR": "Valeurs de chaque joueur ordinateur sans valeurs propres. Les flèches choisissent un seul joueur ordinateur.",
-			"de-DE": "Werte jedes Computerspielers ohne eigene Werte. Mit den Pfeilen wird ein einzelner Computerspieler gewählt.",
-			"it-IT": "Valori di ogni giocatore computer senza valori propri. Le frecce scelgono un singolo giocatore computer.",
-			"es-ES": "Valores de cada jugador ordenador sin valores propios. Las flechas eligen un único jugador ordenador.",
-			"ru-RU": "Значения каждого компьютерного игрока без собственных значений. Стрелки выбирают одного компьютерного игрока."
+			"en-US": "Values of every computer player without values of its own. The tabs choose a single computer player.",
+			"fr-FR": "Valeurs de chaque joueur ordinateur sans valeurs propres. Les onglets choisissent un seul joueur ordinateur.",
+			"de-DE": "Werte jedes Computerspielers ohne eigene Werte. Mit den Reitern wird ein einzelner Computerspieler gewählt.",
+			"it-IT": "Valori di ogni giocatore computer senza valori propri. Le schede scelgono un singolo giocatore computer.",
+			"es-ES": "Valores de cada jugador ordenador sin valores propios. Las pestañas eligen un único jugador ordenador.",
+			"ru-RU": "Значения каждого компьютерного игрока без собственных значений. Вкладки выбирают одного компьютерного игрока."
 		},
 		"d753": {
 			"en-US": "This computer player has values of its own. Defaults gives it back the values of all computers.",
@@ -12110,7 +12094,7 @@
 			"ru-RU": "Нечет"
 		},
 		"d772": {
-			"en-US": "Trapped Builders",
+			"en-US": "Trapped builder",
 			"fr-FR": "Constr. bloqués",
 			"de-DE": "Blockierte Konstr.",
 			"it-IT": "Costruttori bloccati",
@@ -13414,12 +13398,12 @@
 			"ru-RU": "Клавиши и кнопки всплывающего меню «Заполнить» и «Опустошить» у строителей и грузовиков рядом с хранилищем."
 		},
 		"d834": {
-			"en-US": "Fill key",
-			"fr-FR": "Touche Remplir",
-			"de-DE": "Taste Füllen",
-			"it-IT": "Tasto Riempi",
-			"es-ES": "Tecla Llenar",
-			"ru-RU": "Клавиша Заполнить"
+			"en-US": "Fill",
+			"fr-FR": "Remplir",
+			"de-DE": "Füllen",
+			"it-IT": "Riempi",
+			"es-ES": "Llenar",
+			"ru-RU": "Заполнить"
 		},
 		"d835": {
 			"en-US": "The key that fills the selected unit from the storage next to it. Click the field to change it.",
@@ -13430,12 +13414,12 @@
 			"ru-RU": "Клавиша, заполняющая выбранный объект из соседнего хранилища. Нажмите на поле, чтобы изменить ее."
 		},
 		"d836": {
-			"en-US": "Empty key",
-			"fr-FR": "Touche Vider",
-			"de-DE": "Taste Leeren",
-			"it-IT": "Tasto Svuota",
-			"es-ES": "Tecla Vaciar",
-			"ru-RU": "Клавиша Опустошить"
+			"en-US": "Empty",
+			"fr-FR": "Vider",
+			"de-DE": "Leeren",
+			"it-IT": "Svuota",
+			"es-ES": "Vaciar",
+			"ru-RU": "Опустошить"
 		},
 		"d837": {
 			"en-US": "The key that empties the selected unit into the storage next to it. Click the field to change it.",
@@ -13462,12 +13446,12 @@
 			"ru-RU": "Клавиша, повторяющая последнюю постройку выбранным конструктором или инженером."
 		},
 		"d83a": {
-			"en-US": "Repeat build key",
-			"fr-FR": "Touche répét. constr.",
-			"de-DE": "Taste Bau wiederh.",
-			"it-IT": "Tasto ripeti costr.",
-			"es-ES": "Tecla repetir constr.",
-			"ru-RU": "Клавиша повтора"
+			"en-US": "Repeat build",
+			"fr-FR": "Répéter la construction",
+			"de-DE": "Bau wiederholen",
+			"it-IT": "Ripeti costruzione",
+			"es-ES": "Repetir construcción",
+			"ru-RU": "Повтор постройки"
 		},
 		"d83b": {
 			"en-US": "The key that repeats the last build. Click the field to change it.",
@@ -14222,12 +14206,12 @@
 			"ru-RU": "O"
 		},
 		"dd8a": {
-			"en-US": "Unit cycle buttons",
-			"fr-FR": "Boutons cycle unités",
-			"de-DE": "Einheiten-Wechseltasten",
-			"it-IT": "Pulsanti ciclo unità",
-			"es-ES": "Botones ciclo unidades",
-			"ru-RU": "Кнопки смены объекта"
+			"en-US": "Previous/Next buttons",
+			"fr-FR": "Boutons Précédent/Suivant",
+			"de-DE": "Tasten Zurück/Weiter",
+			"it-IT": "Pulsanti Prec./Succ.",
+			"es-ES": "Botones Anterior/Siguiente",
+			"ru-RU": "Кнопки Пред./След."
 		},
 		"dd8b": {
 			"en-US": "Three buttons right of the unit picture. The letter button chooses what the arrows go through: W builders waiting to leave, B idle builders, S idle surveyors, D damaged units, M units with moves left, O buildings switched off (right click goes back). The arrows select the previous and next unit of that kind.",
@@ -14253,14 +14237,6 @@
 			"es-ES": "Una casilla en los menús de construcción guarda la velocidad elegida como aquella con la que se abre el menú. Desactivado: sin casilla, el menú se abre con la última velocidad usada, como en el juego original.",
 			"ru-RU": "Флажок в меню строительства делает выбранную скорость той, с которой меню открывается. Выкл: флажка нет, меню открывается с последней скоростью строителя, как в оригинале."
 		},
-		"dd8e": {
-			"en-US": "Actions",
-			"fr-FR": "Actions",
-			"de-DE": "Aktionen",
-			"it-IT": "Azioni",
-			"es-ES": "Acciones",
-			"ru-RU": "Действия"
-		},
 		"dd91": {
 			"en-US": "Auto units avoid fire",
 			"fr-FR": "Auto : éviter le feu",
@@ -14278,12 +14254,12 @@
 			"ru-RU": "Автосканирование и автобульдозеры держатся вне огня видимых вам вражеских юнитов: они не выбирают цели в зоне их досягаемости, их маршруты её обходят, а юнит, стоящий в зоне, сначала выходит из неё. Выкл: они идут туда, где цели, как в оригинальной игре."
 		},
 		"dd93": {
-			"en-US": "Mark range of selected",
-			"fr-FR": "Portée du sélectionné",
-			"de-DE": "Reichw. der Auswahl",
-			"it-IT": "Raggio selezionato",
-			"es-ES": "Alcance del selecc.",
-			"ru-RU": "Дальн. выбранного"
+			"en-US": "Mark for selected enemy",
+			"fr-FR": "Marquer pour l'ennemi choisi",
+			"de-DE": "Für gewählten Feind markieren",
+			"it-IT": "Segna per il nemico scelto",
+			"es-ES": "Marcar para el enemigo elegido",
+			"ru-RU": "Метки для выбранного врага"
 		},
 		"dd94": {
 			"en-US": "While you have an enemy unit selected, your units that it can fire at get a blinking target mark in their upper left corner. Off: no marks.",
@@ -14534,44 +14510,44 @@
 			"ru-RU": "Конец хода"
 		},
 		"de21": {
-			"en-US": "Scouts move at",
-			"fr-FR": "Scouts se déplacent",
-			"de-DE": "Späher bewegen sich",
-			"it-IT": "Scout si muovono",
-			"es-ES": "Exploradores se mueven",
-			"ru-RU": "Скауты движутся"
+			"en-US": "Scouts",
+			"fr-FR": "Scouts",
+			"de-DE": "Späher",
+			"it-IT": "Scout",
+			"es-ES": "Exploradores",
+			"ru-RU": "Скауты"
 		},
 		"de22": {
-			"en-US": "Surveyors move at",
-			"fr-FR": "Sondeurs se déplacent",
-			"de-DE": "Gutachter bewegen sich",
-			"it-IT": "Ricognitori si muovono",
-			"es-ES": "Rastreadores se mueven",
-			"ru-RU": "Сурвейеры движутся"
+			"en-US": "Surveyors",
+			"fr-FR": "Sondeurs",
+			"de-DE": "Gutachter",
+			"it-IT": "Ricognitori",
+			"es-ES": "Rastreadores",
+			"ru-RU": "Сурвейеры"
 		},
 		"de23": {
-			"en-US": "Repair units move at",
-			"fr-FR": "Unités Répar. se déplacent",
-			"de-DE": "Reparier-Einh. bewegen sich",
-			"it-IT": "Unità Ripar. si muovono",
-			"es-ES": "Uds. reparación se mueven",
-			"ru-RU": "Ремонтники движутся"
+			"en-US": "Repair units",
+			"fr-FR": "Unités de rép.",
+			"de-DE": "Reparier-Einheiten",
+			"it-IT": "Unità di riparazione",
+			"es-ES": "Unid. reparación",
+			"ru-RU": "Ремонтники"
 		},
 		"de24": {
-			"en-US": "Supply trucks move at",
-			"fr-FR": "Camions Appros se déplacent",
-			"de-DE": "Versorgungs-Lkws bewegen sich",
-			"it-IT": "Autocarri Rif. si muovono",
-			"es-ES": "Camiones suministro se mueven",
-			"ru-RU": "Грузовики движутся"
+			"en-US": "Supply trucks",
+			"fr-FR": "Camions Appros",
+			"de-DE": "Versorgungs-Lkws",
+			"it-IT": "Autocarri Rif.",
+			"es-ES": "Camiones sumin.",
+			"ru-RU": "Грузовики"
 		},
 		"de25": {
-			"en-US": "Bulldozers move at",
-			"fr-FR": "Bulldozers se déplacent",
-			"de-DE": "Bulldozer bewegen sich",
-			"it-IT": "Bulldozer si muovono",
-			"es-ES": "Excavadoras se mueven",
-			"ru-RU": "Бульдозеры движутся"
+			"en-US": "Bulldozers",
+			"fr-FR": "Bulldozers",
+			"de-DE": "Bulldozer",
+			"it-IT": "Bulldozer",
+			"es-ES": "Excavadoras",
+			"ru-RU": "Бульдозеры"
 		},
 		"de26": {
 			"en-US": "When your scouts, AWACs and fast boats on Auto move. Start of turn: they drive as soon as the turn begins. End of turn: they wait where they are and move when you press End Turn; the turn ends when they are done. In enemy fire they back off at once.",
@@ -14605,37 +14581,29 @@
 			"es-ES": "Cuándo se mueven sus camiones de suministro en automático. Inicio de turno: avanzan en cuanto empieza el turno. Fin de turno: no eligen ningún trabajo nuevo durante el turno y se mueven cuando pulsa Fin trno. Una entrega en curso continúa.",
 			"ru-RU": "Когда ваши грузовики на автомате движутся. «Начало хода»: они едут, как только начинается ход. «Конец хода»: в течение хода они не берут новых заданий и движутся, когда вы нажимаете «Конец». Начатая доставка продолжается."
 		},
-		"de2d": {
-			"en-US": "Page %d of %d",
-			"fr-FR": "Page %d sur %d",
-			"de-DE": "Seite %d von %d",
-			"it-IT": "Pagina %d di %d",
-			"es-ES": "Página %d de %d",
-			"ru-RU": "Стр. %d из %d"
-		},
 		"de2e": {
-			"en-US": "ResetClr",
-			"fr-FR": "RàZCoul",
-			"de-DE": "FarbRes",
-			"it-IT": "RipCol",
-			"es-ES": "RestCol",
-			"ru-RU": "СбросЦв"
+			"en-US": "Reset color",
+			"fr-FR": "Réinit. couleur",
+			"de-DE": "Farben zurück",
+			"it-IT": "Reset colori",
+			"es-ES": "Rest. colores",
+			"ru-RU": "Сброс цвета"
 		},
 		"de2f": {
-			"en-US": "All colors of this dialog are back to their defaults. Defaults puts back the other settings and leaves the colors as they are.",
-			"fr-FR": "Toutes les couleurs de cette boîte de dialogue sont revenues à leurs valeurs par défaut. Défauts remet les autres réglages et laisse les couleurs telles quelles.",
-			"de-DE": "Alle Farben dieses Dialogs sind wieder auf ihren Standardwerten. Standard setzt die übrigen Einstellungen zurück und lässt die Farben unverändert.",
-			"it-IT": "Tutti i colori di questa finestra sono tornati ai valori predefiniti. Predefiniti ripristina le altre impostazioni e lascia i colori com'erano.",
-			"es-ES": "Todos los colores de este diálogo han vuelto a sus valores por defecto. Predet. restablece los demás ajustes y deja los colores como están.",
-			"ru-RU": "Все цвета этого окна возвращены к значениям по умолчанию. «По умолч.» возвращает остальные настройки и не трогает цвета."
+			"en-US": "All colors of this tab are back to their defaults. Defaults puts back the other settings of the tab and leaves the colors as they are.",
+			"fr-FR": "Toutes les couleurs de cet onglet sont revenues à leurs valeurs par défaut. Défauts remet les autres réglages de l'onglet et laisse les couleurs telles quelles.",
+			"de-DE": "Alle Farben dieses Reiters sind wieder auf ihren Standardwerten. Standard setzt die übrigen Einstellungen des Reiters zurück und lässt die Farben unverändert.",
+			"it-IT": "Tutti i colori di questa scheda sono tornati ai valori predefiniti. Predefin. ripristina le altre impostazioni della scheda e lascia i colori com'erano.",
+			"es-ES": "Todos los colores de esta pestaña han vuelto a sus valores por defecto. Predet. restablece los demás ajustes de la pestaña y deja los colores como están.",
+			"ru-RU": "Все цвета этой вкладки возвращены к значениям по умолчанию. «По умолч.» возвращает остальные настройки вкладки и не трогает цвета."
 		},
 		"de2b": {
-			"en-US": "Other units move at",
-			"fr-FR": "Autres unités se déplacent",
-			"de-DE": "Andere Einh. bewegen sich",
-			"it-IT": "Altre unità si muovono",
-			"es-ES": "Otras unidades se mueven",
-			"ru-RU": "Прочие юниты движутся"
+			"en-US": "Other units",
+			"fr-FR": "Autres unités",
+			"de-DE": "Andere Einheiten",
+			"it-IT": "Altre unità",
+			"es-ES": "Otras unidades",
+			"ru-RU": "Прочие юниты"
 		},
 		"de2c": {
 			"en-US": "When your units that are not on Auto go on with a move they could not finish in the last turn. Start of turn: as soon as your turn begins, as the Move button would move them. End of turn (as in the original game): when you press End Turn, the Move button or Done.",
@@ -14687,11 +14655,11 @@
 		},
 		"ddb4": {
 			"en-US": "Turn overview",
-			"fr-FR": "Resume du tour",
-			"de-DE": "Rundenubersicht",
+			"fr-FR": "Résumé du tour",
+			"de-DE": "Rundenübersicht",
 			"it-IT": "Panoramica turno",
 			"es-ES": "Resumen del turno",
-			"ru-RU": "Obzor hoda"
+			"ru-RU": "Обзор хода"
 		},
 		"ddb5": {
 			"en-US": "Shows a summary of the last turn (mined and spent, built and lost, research, score) in the corner box while no unit is selected.",
@@ -14805,22 +14773,6 @@
 			"es-ES": "Almac. edificios",
 			"ru-RU": "Хран. зданий"
 		},
-		"ddc5": {
-			"en-US": "Map markers",
-			"fr-FR": "Marques carte",
-			"de-DE": "Kartenmarker",
-			"it-IT": "Segni mappa",
-			"es-ES": "Marcas del mapa",
-			"ru-RU": "Метки карты"
-		},
-		"ddc6": {
-			"en-US": "Status marks",
-			"fr-FR": "Marques d'état",
-			"de-DE": "Statusmarker",
-			"it-IT": "Segni di stato",
-			"es-ES": "Marcas de estado",
-			"ru-RU": "Метки статуса"
-		},
 		"ddc8": {
 			"en-US": "Draws a bar along the left edge of material storages, fuel tanks, gold vaults and mining stations: the store of their complex against its capacity. Its color is set by the color button of this row.",
 			"fr-FR": "Trace une barre le long du bord gauche des entrepôts de minerai, des cuves de carburant, des coffres d'or et des stations minières : le stock de leur complexe par rapport à sa capacité. Sa couleur se règle avec le bouton de couleur de cette ligne.",
@@ -14911,9 +14863,9 @@
 		},
 		"ddd3": {
 			"en-US": "Build speed",
-			"fr-FR": "Vitesse constr.",
+			"fr-FR": "Vitesse",
 			"de-DE": "Bautempo",
-			"it-IT": "Velocità costr.",
+			"it-IT": "Velocità",
 			"es-ES": "Veloc. constr.",
 			"ru-RU": "Скор. стройки"
 		},
@@ -15229,14 +15181,6 @@
 			"es-ES": "Activado: mientras todos los jugadores humanos hayan terminado el turno (en partidas por turnos: mientras juega un jugador ordenador) el juego no espera al reloj entre sus pasos, así que los jugadores ordenador terminan su turno antes. La pantalla, el ratón y las teclas se siguen actualizando unas 24 veces por segundo, las unidades de los jugadores ordenador se mueven más rápido en pantalla. Su propio turno no cambia. Las partidas en red siempre van a velocidad normal.",
 			"ru-RU": "Вкл: пока каждый игрок-человек закончил ход (в пошаговых играх: пока ходит игрок-машина) игра не ждёт часов между его шагами, поэтому машины заканчивают ход быстрее. Экран, мышь и клавиши по-прежнему обновляются около 24 раз в секунду, юниты машин движутся по экрану быстрее. Ваш собственный ход не меняется. Сетевые игры всегда идут с нормальной скоростью."
 		},
-		"ddfc": {
-			"en-US": "The settings are on several pages. The name of the page is shown here, the arrows switch the page.",
-			"fr-FR": "Les réglages sont répartis sur plusieurs pages. Le nom de la page est affiché ici, les flèches changent de page.",
-			"de-DE": "Die Einstellungen sind auf mehrere Seiten verteilt. Hier steht der Name der Seite, die Pfeile wechseln die Seite.",
-			"it-IT": "Le impostazioni sono su più pagine. Qui è mostrato il nome della pagina, le frecce cambiano pagina.",
-			"es-ES": "Los ajustes están en varias páginas. Aquí se muestra el nombre de la página, las flechas cambian de página.",
-			"ru-RU": "Настройки расположены на нескольких страницах. Здесь показано название страницы, стрелки переключают страницу."
-		},
 		"ddfd": {
 			"en-US": "Click to pick the color.",
 			"fr-FR": "Cliquez pour choisir la couleur.",
@@ -15253,22 +15197,6 @@
 			"es-ES": "Victoria",
 			"ru-RU": "Победа"
 		},
-		"ddff": {
-			"en-US": "Units and buildings",
-			"fr-FR": "Unités et bâtiments",
-			"de-DE": "Einheiten und Gebäude",
-			"it-IT": "Unità ed edifici",
-			"es-ES": "Unidades y edificios",
-			"ru-RU": "Юниты и здания"
-		},
-		"de00": {
-			"en-US": "Automation",
-			"fr-FR": "Automatisation",
-			"de-DE": "Automatik",
-			"it-IT": "Automazione",
-			"es-ES": "Automatización",
-			"ru-RU": "Автоматика"
-		},
 		"de01": {
 			"en-US": "Safety",
 			"fr-FR": "Sécurité",
@@ -15276,30 +15204,6 @@
 			"it-IT": "Sicurezza",
 			"es-ES": "Seguridad",
 			"ru-RU": "Безопасность"
-		},
-		"de02": {
-			"en-US": "Panels, reports",
-			"fr-FR": "Panneaux, rapports",
-			"de-DE": "Felder, Berichte",
-			"it-IT": "Pannelli, rapporti",
-			"es-ES": "Paneles, informes",
-			"ru-RU": "Панели, рапорты"
-		},
-		"de03": {
-			"en-US": "Unit actions",
-			"fr-FR": "Actions d'unités",
-			"de-DE": "Einheitenaktionen",
-			"it-IT": "Azioni unità",
-			"es-ES": "Acciones de unidad",
-			"ru-RU": "Действия юнитов"
-		},
-		"de04": {
-			"en-US": "Panel buttons",
-			"fr-FR": "Boutons de panneau",
-			"de-DE": "Feldknöpfe",
-			"it-IT": "Pulsanti pannello",
-			"es-ES": "Botones de panel",
-			"ru-RU": "Кнопки панелей"
 		},
 		"de05": {
 			"en-US": "Displays",
@@ -15341,14 +15245,6 @@
 			"es-ES": "Controles...",
 			"ru-RU": "Управление..."
 		},
-		"de0a": {
-			"en-US": "Keys...",
-			"fr-FR": "Touches...",
-			"de-DE": "Tasten...",
-			"it-IT": "Tasti...",
-			"es-ES": "Teclas...",
-			"ru-RU": "Клавиши..."
-		},
 		"de0b": {
 			"en-US": "Opens the displays: the marks, bars and badges on the map and their colors, the panels and reports and the warnings.",
 			"fr-FR": "Ouvre les affichages : les marques, barres et badges sur la carte et leurs couleurs, les panneaux et rapports et les avertissements.",
@@ -15358,20 +15254,12 @@
 			"ru-RU": "Открывает показ: метки, полосы и значки на карте и их цвета, панели и рапорты и предупреждения."
 		},
 		"de0c": {
-			"en-US": "Opens the controls: the quick actions of the units and the buttons of the panels.",
-			"fr-FR": "Ouvre les commandes : les actions rapides des unités et les boutons des panneaux.",
-			"de-DE": "Öffnet die Steuerung: die Schnellaktionen der Einheiten und die Knöpfe der Felder.",
-			"it-IT": "Apre i controlli: le azioni rapide delle unità e i pulsanti dei pannelli.",
-			"es-ES": "Abre los controles: las acciones rápidas de las unidades y los botones de los paneles.",
-			"ru-RU": "Открывает управление: быстрые действия юнитов и кнопки панелей."
-		},
-		"de0d": {
-			"en-US": "Opens the keys: the keys of the quick actions and of the range and survey displays.",
-			"fr-FR": "Ouvre les touches : les touches des actions rapides et des affichages de portée et de sondage.",
-			"de-DE": "Öffnet die Tasten: die Tasten der Schnellaktionen und der Reichweiten- und Vermessungsanzeigen.",
-			"it-IT": "Apre i tasti: i tasti delle azioni rapide e delle visualizzazioni di raggio e ricognizione.",
-			"es-ES": "Abre las teclas: las teclas de las acciones rápidas y de las pantallas de alcance y rastreo.",
-			"ru-RU": "Открывает клавиши: клавиши быстрых действий и показа дальности и сканирования."
+			"en-US": "Opens the controls: the quick actions of the units, the buttons of the panels and the keys.",
+			"fr-FR": "Ouvre les commandes : les actions rapides des unités, les boutons des panneaux et les touches.",
+			"de-DE": "Öffnet die Steuerung: die Schnellaktionen der Einheiten, die Knöpfe der Felder und die Tasten.",
+			"it-IT": "Apre i controlli: le azioni rapide delle unità, i pulsanti dei pannelli e i tasti.",
+			"es-ES": "Abre los controles: las acciones rápidas de las unidades, los botones de los paneles y las teclas.",
+			"ru-RU": "Открывает управление: быстрые действия юнитов, кнопки панелей и клавиши."
 		},
 		"de0e": {
 			"en-US": "Flash under bulldozer",
@@ -15390,12 +15278,12 @@
 			"ru-RU": "Вкл: отмеченные обломки, на которых стоит ваш бульдозер, не расчищая их, мигают, чтобы ожидающий бульдозер было легко заметить. Нужна настройка «Обломки»."
 		},
 		"de10": {
-			"en-US": "Lost production X",
-			"fr-FR": "Production perdue X",
-			"de-DE": "Verlorene Produktion X",
-			"it-IT": "Produzione persa X",
-			"es-ES": "Producción perdida X",
-			"ru-RU": "Потеря пр-ва X"
+			"en-US": "Wasted production badge",
+			"fr-FR": "Badge production perdue",
+			"de-DE": "Plakette Verlorene Produktion",
+			"it-IT": "Badge produzione persa",
+			"es-ES": "Insignia producción perdida",
+			"ru-RU": "Знак: потеря производства"
 		},
 		"de11": {
 			"en-US": "Full storage badge",
@@ -15469,14 +15357,6 @@
 			"es-ES": "Falló el informe de error: %s",
 			"ru-RU": "Не удалось создать отчёт об ошибке: %s"
 		},
-		"de96": {
-			"en-US": "Storage marks",
-			"fr-FR": "Marques de stock",
-			"de-DE": "Lagermarker",
-			"it-IT": "Segni magazzino",
-			"es-ES": "Marcas de almacén",
-			"ru-RU": "Метки хранилищ"
-		},
 		"de97": {
 			"en-US": "Start site info",
 			"fr-FR": "Infos site de départ",
@@ -15535,7 +15415,7 @@
 		},
 		"de9e": {
 			"en-US": "Survey numbers",
-			"fr-FR": "Chiffres de prospection",
+			"fr-FR": "Chiffres prospection",
 			"de-DE": "Suchzahlen",
 			"it-IT": "Numeri esplorazione",
 			"es-ES": "Números de sondeo",
@@ -15677,14 +15557,6 @@
 			"es-ES": "Guardia (edificios)",
 			"ru-RU": "Страж (здания)"
 		},
-		"deb2": {
-			"en-US": "Construction",
-			"fr-FR": "Construction",
-			"de-DE": "Bauen",
-			"it-IT": "Costruzione",
-			"es-ES": "Construcción",
-			"ru-RU": "Строительство"
-		},
 		"deb3": {
 			"en-US": "Auto transfer",
 			"fr-FR": "Transfert auto",
@@ -15718,12 +15590,12 @@
 			"ru-RU": "Вкл: в меню строительства инженера или строителя появляется кнопка «Авто», которая включает или выключает автопередачу только для этого юнита. Выкл: автопередача действует для всех инженеров и строителей. Нужна автопередача."
 		},
 		"deb7": {
-			"en-US": "Constructor roads",
-			"fr-FR": "Routes du constructeur",
-			"de-DE": "Konstrukteur-Straßen",
-			"it-IT": "Strade del costruttore",
-			"es-ES": "Carreteras del constructor",
-			"ru-RU": "Дороги строителя"
+			"en-US": "Roads",
+			"fr-FR": "Routes",
+			"de-DE": "Straßen",
+			"it-IT": "Strade",
+			"es-ES": "Carreteras",
+			"ru-RU": "Дороги"
 		},
 		"deb8": {
 			"en-US": "On: a constructor can build roads, in blocks of 2x2 squares (the four squares of a block cost and take four times as much as one square). Off: only engineers build roads.",
@@ -15734,12 +15606,12 @@
 			"ru-RU": "Вкл: строитель может строить дороги блоками 2x2 клетки (четыре клетки блока стоят и занимают в четыре раза больше одной клетки). Выкл: дороги строят только инженеры."
 		},
 		"deb9": {
-			"en-US": "Constructor platforms",
-			"fr-FR": "Plates-formes du constructeur",
-			"de-DE": "Konstrukteur-Plattformen",
-			"it-IT": "Piattaforme del costruttore",
-			"es-ES": "Plataformas del constructor",
-			"ru-RU": "Платформы строителя"
+			"en-US": "Platforms",
+			"fr-FR": "Plates-formes",
+			"de-DE": "Plattformen",
+			"it-IT": "Piattaforme",
+			"es-ES": "Plataformas",
+			"ru-RU": "Платформы"
 		},
 		"deba": {
 			"en-US": "On: a constructor can build platforms, in blocks of 2x2 squares (the four squares of a block cost and take four times as much as one square). The constructor stands on the coast or on a platform. Off: only engineers build platforms.",
@@ -15862,12 +15734,12 @@
 			"ru-RU": "Список клавиш"
 		},
 		"dec9": {
-			"en-US": "On: More Preferences has a Key list button, and the key set in the Keys dialog (F9 by default) opens the same list in a game: every key of the game with its current key. Off: no button and no key.",
-			"fr-FR": "Activé : Plus de préférences a un bouton Liste touches, et la touche réglée dans le dialogue Touches (F9 par défaut) ouvre la même liste en jeu : toutes les touches du jeu avec leur touche actuelle. Désactivé : ni bouton ni touche.",
-			"de-DE": "Ein: Weitere Einstellungen hat eine Taste Tastenliste, und die im Tasten-Dialog eingestellte Taste (standardmäßig F9) öffnet dieselbe Liste im Spiel: alle Tasten des Spiels mit ihrer aktuellen Taste. Aus: keine Taste und kein Knopf.",
-			"it-IT": "On: Altre preferenze ha un pulsante Elenco tasti, e il tasto impostato nel dialogo Tasti (F9 per impostazione predefinita) apre lo stesso elenco in partita: tutti i tasti del gioco con il loro tasto attuale. Disattivato: né pulsante né tasto.",
-			"es-ES": "Activado: Más preferencias tiene un botón Lista de teclas, y la tecla fijada en el diálogo Teclas (F9 por defecto) abre la misma lista en la partida: todas las teclas del juego con su tecla actual. Desactivado: ni botón ni tecla.",
-			"ru-RU": "Вкл: в «Дополнительных настройках» есть кнопка «Список клавиш», а клавиша, заданная в диалоге клавиш (по умолчанию F9), открывает тот же список в игре: все клавиши игры с их текущими значениями. Выкл: ни кнопки, ни клавиши."
+			"en-US": "On: More Preferences has a Key list button, and the key set in Controls, Keys (F9 by default) opens the same list in a game: every key of the game with its current key. Off: no button and no key.",
+			"fr-FR": "Activé : Plus de préférences a un bouton Liste touches, et la touche réglée dans Commandes, Touches (F9 par défaut) ouvre la même liste en jeu : toutes les touches du jeu avec leur touche actuelle. Désactivé : ni bouton ni touche.",
+			"de-DE": "Ein: Weitere Einstellungen hat eine Taste Tastenliste, und die unter Steuerung, Tasten eingestellte Taste (standardmäßig F9) öffnet dieselbe Liste im Spiel: alle Tasten des Spiels mit ihrer aktuellen Taste. Aus: keine Taste und kein Knopf.",
+			"it-IT": "On: Altre preferenze ha un pulsante Elenco tasti, e il tasto impostato in Controlli, Tasti (F9 per impostazione predefinita) apre lo stesso elenco in partita: tutti i tasti del gioco con il loro tasto attuale. Disattivato: né pulsante né tasto.",
+			"es-ES": "Activado: Más preferencias tiene un botón Lista de teclas, y la tecla fijada en Controles, Teclas (F9 por defecto) abre la misma lista en la partida: todas las teclas del juego con su tecla actual. Desactivado: ni botón ni tecla.",
+			"ru-RU": "Вкл: в «Дополнительных настройках» есть кнопка «Список клавиш», а клавиша, заданная на вкладке «Клавиши» окна «Управление» (по умолчанию F9), открывает тот же список в игре: все клавиши игры с их текущими значениями. Выкл: ни кнопки, ни клавиши."
 		},
 		"deca": {
 			"en-US": "The key that opens the key list in a game, the list of all keys of the game. Click it, then press a key. None switches it off.",
@@ -16246,12 +16118,12 @@
 			"ru-RU": "По уровню"
 		},
 		"defa": {
-			"en-US": "Auto units attack history",
-			"fr-FR": "Historique d'attaques auto",
-			"de-DE": "Auto: Angriffsverlauf",
-			"it-IT": "Cronologia attacchi auto",
-			"es-ES": "Historial de ataques auto",
-			"ru-RU": "Авто: история атак"
+			"en-US": "Attack history",
+			"fr-FR": "Historique d'attaques",
+			"de-DE": "Angriffsverlauf",
+			"it-IT": "Cronologia attacchi",
+			"es-ES": "Historial de ataques",
+			"ru-RU": "История атак"
 		},
 		"defb": {
 			"en-US": "Auto units attack history: your units remember where they were attacked for the set number of turns, and auto units keep out of that area: the whole range of the attacker if you saw it, otherwise 5 x 5 squares round the unit that was hit. When the area is in view again with no enemy there, it is forgotten at once. Needs Auto units avoid fire to be on too. The color button sets the color of the display typed as [AUTOHIS] on the map.",
@@ -16262,12 +16134,12 @@
 			"ru-RU": "Авто: история атак: ваши юниты помнят, где их атаковали, заданное число ходов, а автоматические юниты держатся вне этой зоны: всей дальности нападавшего, если вы его видели, иначе 5 x 5 клеток вокруг подбитого юнита. Если зона снова видна и врагов там нет, она забывается сразу. Требует, чтобы «Авто: беречься» тоже было включено. Кнопка цвета задаёт цвет показа, который вводится на карте как [AUTOHIS]."
 		},
 		"defc": {
-			"en-US": "Attack history turns",
+			"en-US": "Turns in history",
 			"fr-FR": "Tours de l'historique",
-			"de-DE": "Verlauf: Runden",
-			"it-IT": "Turni cronologia",
+			"de-DE": "Runden im Verlauf",
+			"it-IT": "Turni nella cronologia",
 			"es-ES": "Turnos del historial",
-			"ru-RU": "Ходов истории атак"
+			"ru-RU": "Ходов в истории"
 		},
 		"defd": {
 			"en-US": "Attack history turns: how many turns an attack stays in the history, 2 to 100. An attack of this turn is avoided for the rest of the turn and for the turns after it, and forgotten when the turn that many turns later starts (with 2: this turn and the next). Needs Auto units attack history.",
@@ -16276,14 +16148,6 @@
 			"it-IT": "Turni cronologia: per quanti turni un attacco resta nella cronologia, da 2 a 100. Un attacco di questo turno viene evitato per il resto del turno e per i turni seguenti, e dimenticato quando inizia il turno di quel numero di turni dopo (con 2: questo turno e il successivo). Richiede Cronologia attacchi auto.",
 			"es-ES": "Turnos del historial: cuántos turnos permanece un ataque en el historial, de 2 a 100. Un ataque de este turno se evita durante el resto del turno y los siguientes, y se olvida cuando empieza el turno de esa cantidad de turnos más tarde (con 2: este turno y el siguiente). Requiere Historial de ataques auto.",
 			"ru-RU": "Ходов истории атак: сколько ходов атака остаётся в истории, от 2 до 100. Атаки этого хода обходятся до конца хода и в следующие ходы и забываются, когда начинается ход через столько ходов (при 2: этот ход и следующий). Требует «Авто: история атак»."
-		},
-		"defe": {
-			"en-US": "Auto safety",
-			"fr-FR": "Sécurité auto",
-			"de-DE": "Auto-Sicherheit",
-			"it-IT": "Sicurezza auto",
-			"es-ES": "Seguridad auto",
-			"ru-RU": "Безопасность авто"
 		},
 		"deff": {
 			"en-US": "Attack history display on: %d areas",
@@ -16302,12 +16166,12 @@
 			"ru-RU": "Показ истории атак выключен"
 		},
 		"df01": {
-			"en-US": "Constructor bridges",
-			"fr-FR": "Ponts du constructeur",
-			"de-DE": "Konstrukteur-Brücken",
-			"it-IT": "Ponti del costruttore",
-			"es-ES": "Puentes del constructor",
-			"ru-RU": "Мосты строителя"
+			"en-US": "Bridges",
+			"fr-FR": "Ponts",
+			"de-DE": "Brücken",
+			"it-IT": "Ponti",
+			"es-ES": "Puentes",
+			"ru-RU": "Мосты"
 		},
 		"df02": {
 			"en-US": "On: a constructor can build bridges, in blocks of 2x2 squares (the four squares of a block cost and take four times as much as one square). Off: only engineers build bridges.",
@@ -16319,7 +16183,7 @@
 		},
 		"df03": {
 			"en-US": "Build countdown",
-			"fr-FR": "Compte à rebours de construction",
+			"fr-FR": "Compte à rebours construction",
 			"de-DE": "Bau-Countdown",
 			"it-IT": "Conto alla rovescia costruzione",
 			"es-ES": "Cuenta regresiva de construcción",
@@ -16350,12 +16214,12 @@
 			"ru-RU": "Во время быстрых ходов ИИ замедляет игру и центрирует карту на любом враге, двигающемся или стреляющем в зоне вашего сканера, даже за пределами экрана."
 		},
 		"df07": {
-			"en-US": "Service busy builders",
-			"fr-FR": "Servir bâtisseurs occupés",
-			"de-DE": "Bauende Baufahrzeuge bedienen",
-			"it-IT": "Assisti costruttori occupati",
-			"es-ES": "Atender constructores ocupados",
-			"ru-RU": "Обслуживать занятых строителей"
+			"en-US": "Wait to repair busy builders",
+			"fr-FR": "Attendre les bâtisseurs occupés",
+			"de-DE": "Auf bauende Baufahrzeuge warten",
+			"it-IT": "Attendi i costruttori occupati",
+			"es-ES": "Esperar a constructores ocupados",
+			"ru-RU": "Ждать занятых строителей"
 		},
 		"df08": {
 			"en-US": "When on, auto repair and upgrade units also move to and service builders that are actively building. When off, they skip busy builders and service other units instead.",
@@ -16478,12 +16342,12 @@
 			"ru-RU": "Нажмите, чтобы начать запись набора зданий, выбирая постройки по порядку; нажмите снова, чтобы назвать и сохранить."
 		},
 		"df17": {
-			"en-US": "Shift waypoints",
-			"fr-FR": "Étapes avec Maj",
-			"de-DE": "Shift-Wegpunkte",
-			"it-IT": "Tappe con Maiusc",
-			"es-ES": "Etapas con Mayús",
-			"ru-RU": "Точки пути (Shift)"
+			"en-US": "Shift + click adds stops",
+			"fr-FR": "Maj + clic ajoute des étapes",
+			"de-DE": "Shift + Klick setzt Wegpunkte",
+			"it-IT": "Maiusc + clic aggiunge tappe",
+			"es-ES": "Mayús + clic añade etapas",
+			"ru-RU": "Shift + щелчок: точки пути"
 		},
 		"df18": {
 			"en-US": "Holding Shift while clicking movement destinations queues multiple sequential move waypoints for a unit and draws the chained path.",
@@ -16742,7 +16606,7 @@
 			"ru-RU": "Первый столбец на вкладке «Сообщения» экрана отчётов показывает ход каждого сообщения (старые сохранения его не показывают)."
 		},
 		"df3a": {
-			"en-US": "Chained Path builds",
+			"en-US": "Chained paths",
 			"fr-FR": "Chemins enchaînés",
 			"de-DE": "Verkettete Pfade",
 			"it-IT": "Percorsi concatenati",
@@ -16935,11 +16799,11 @@
 		},
 		"e252": {
 			"en-US": "Clear build hotkeys",
-			"fr-FR": "Effacer les raccourcis de construction",
+			"fr-FR": "Effacer les raccourcis",
 			"de-DE": "Bau-Tasten löschen",
 			"it-IT": "Cancella i tasti di costruzione",
 			"es-ES": "Borrar atajos de construcción",
-			"ru-RU": "Очистить клавиши строительства"
+			"ru-RU": "Сброс клавиш строительства"
 		},
 		"e253": {
 			"en-US": "On: all build hotkeys are taken away when the dialog is closed with Done.",
@@ -17181,14 +17045,6 @@
 			"es-ES": "Una pequeña letra abajo a la izquierda de sus unidades y torretas en centinela: U sobre unidades, B sobre edificios, UB sobre ambos.",
 			"ru-RU": "Маленькая буква внизу слева у ваших юнитов и турелей в дозоре: U по юнитам, B по зданиям, UB по обоим."
 		},
-		"e271": {
-			"en-US": "Builders",
-			"fr-FR": "Constructeurs",
-			"de-DE": "Bau-Einheiten",
-			"it-IT": "Costruttori",
-			"es-ES": "Constructores",
-			"ru-RU": "Строители"
-		},
 		"e272": {
 			"en-US": "Units in the way",
 			"fr-FR": "Unités sur le chemin",
@@ -17310,12 +17166,12 @@
 			"ru-RU": "Папка"
 		},
 		"e282": {
-			"en-US": "No bug reports yet. On the map, the Bug report key (F12 unless changed in the Keys dialog) makes one.",
-			"fr-FR": "Aucun rapport de bogue pour l'instant. Sur la carte, la touche Rapport de bogue (F12 sauf si elle a été changée dans la fenêtre Touches) en crée un.",
-			"de-DE": "Noch keine Fehlerberichte. Auf der Karte erstellt die Fehlerbericht-Taste (F12, falls nicht im Tasten-Dialog geändert) einen.",
-			"it-IT": "Nessuna segnalazione per ora. Sulla mappa il tasto Segnalazione errore (F12 se non è stato cambiato nella finestra Tasti) ne crea una.",
-			"es-ES": "Aún no hay informes de error. En el mapa, la tecla Informe de error (F12 salvo que se cambie en el diálogo Teclas) crea uno.",
-			"ru-RU": "Отчётов об ошибках пока нет. На карте клавиша отчёта об ошибке (F12, если не изменена в окне клавиш) создаёт отчёт."
+			"en-US": "No bug reports yet. On the map, the Bug report key (F12 unless changed in Controls, Keys) makes one.",
+			"fr-FR": "Aucun rapport de bogue pour l'instant. Sur la carte, la touche Rapport de bogue (F12 sauf si elle a été changée dans Commandes, Touches) en crée un.",
+			"de-DE": "Noch keine Fehlerberichte. Auf der Karte erstellt die Fehlerbericht-Taste (F12, falls nicht unter Steuerung, Tasten geändert) einen.",
+			"it-IT": "Nessuna segnalazione per ora. Sulla mappa il tasto Segnalazione errore (F12 se non è stato cambiato in Controlli, Tasti) ne crea una.",
+			"es-ES": "Aún no hay informes de error. En el mapa, la tecla Informe de error (F12 salvo que se cambie en Controles, Teclas) crea uno.",
+			"ru-RU": "Отчётов об ошибках пока нет. На карте клавиша отчёта об ошибке (F12, если не изменена на вкладке «Клавиши» окна «Управление») создаёт отчёт."
 		},
 		"e283": {
 			"en-US": "This report has no picture.",
@@ -17582,12 +17438,12 @@
 			"ru-RU": "Повторы"
 		},
 		"df48": {
-			"en-US": "No replays yet. Every game makes one while Save a replay is on (Rules, page Safety).",
-			"fr-FR": "Aucun replay pour l'instant. Chaque partie en crée un tant que Garder un replay est activé (Règles, page Sécurité).",
-			"de-DE": "Noch keine Replays. Jedes Spiel erstellt eines, solange Replay speichern an ist (Regeln, Seite Sicherheit).",
-			"it-IT": "Nessun replay per ora. Ogni partita ne crea uno se Salva un replay è attivo (Regole, pagina Sicurezza).",
-			"es-ES": "Aún no hay repeticiones. Cada partida crea una si Guardar repetición está activado (Reglas, página Seguridad).",
-			"ru-RU": "Повторов пока нет. Каждая игра создаёт повтор, если включено «Сохранять повтор» (Правила, страница безопасности)."
+			"en-US": "No replays yet. Every game makes one while Save a replay is on (Rules, tab Safety).",
+			"fr-FR": "Aucun replay pour l'instant. Chaque partie en crée un tant que Garder un replay est activé (Règles, onglet Sécurité).",
+			"de-DE": "Noch keine Replays. Jedes Spiel erstellt eines, solange Replay speichern an ist (Regeln, Reiter Sicherheit).",
+			"it-IT": "Nessun replay per ora. Ogni partita ne crea uno se Salva un replay è attivo (Regole, scheda Sicurezza).",
+			"es-ES": "Aún no hay repeticiones. Cada partida crea una si Guardar repetición está activado (Reglas, pestaña Seguridad).",
+			"ru-RU": "Повторов пока нет. Каждая игра создаёт повтор, если включено «Сохранять повтор» (Правила, вкладка безопасности)."
 		},
 		"df49": {
 			"en-US": "The replay %s will be deleted. Delete it?",
@@ -17990,12 +17846,12 @@
 			"ru-RU": "Вкл: выберите инженера или строителя, наведите указатель на свое здание и нажмите клавишу копии: юнит получит заказ на такое же здание с обычной скоростью. Если он не может его строить, появится сообщение. Выкл: клавиша ничего не делает."
 		},
 		"df7e": {
-			"en-US": "Clone key",
-			"fr-FR": "Touche de clonage",
-			"de-DE": "Klontaste",
-			"it-IT": "Tasto clona",
-			"es-ES": "Tecla de clonar",
-			"ru-RU": "Клавиша копии"
+			"en-US": "Clone",
+			"fr-FR": "Cloner",
+			"de-DE": "Klonen",
+			"it-IT": "Clona",
+			"es-ES": "Clonar",
+			"ru-RU": "Копировать"
 		},
 		"df7f": {
 			"en-US": "The key that builds the type of the building under the mouse again. Click the field to change it.",
@@ -18047,7 +17903,7 @@
 		},
 		"df85": {
 			"en-US": "An engineer or constructor that stops next to a storage with material fills itself. Off: never. Chosen units: the ones you switch on with the Auto button of the unit menu. All builders: all but the ones you switch off with that button. Not in network games.",
-			"fr-FR": "Un engin du génie ou un constructeur qui s'arrête à côté d'un stockage qui a du matériel se remplit. Arrêt : jamais. Unités choisies : celles que vous activez avec le bouton Auto du menu de l'unité. Tous : tous sauf ceux que vous désactivez avec ce bouton. Pas dans les parties en réseau.",
+			"fr-FR": "Un engin du génie ou un constructeur qui s'arrête à côté d'un stockage qui a du matériel se remplit. Arrêt : jamais. Choisies : celles que vous activez avec le bouton Auto du menu de l'unité. Tous : tous sauf ceux que vous désactivez avec ce bouton. Pas dans les parties en réseau.",
 			"de-DE": "Ein Pionier oder Konstrukteur, der neben einem Speicher mit Material hält, füllt sich. Aus: nie. Gewählte: die, bei denen Sie es mit dem Auto-Knopf des Einheitenmenüs einschalten. Alle: alle außer denen, bei denen Sie es mit diesem Knopf ausschalten. Nicht in Netzwerkspielen.",
 			"it-IT": "Un ingegnere o un costruttore che si ferma accanto a un deposito con materiale si riempie. Spento: mai. Unità scelte: quelle che attivi con il pulsante Auto del menu dell'unità. Tutti: tutti tranne quelli che disattivi con quel pulsante. Non nelle partite in rete.",
 			"es-ES": "Un ingeniero o constructor que se detiene junto a un almacén con material se llena. Desactivado: nunca. Elegidas: las que usted activa con el botón Auto del menú de la unidad. Todos: todos menos los que usted desactiva con ese botón. No en partidas en red.",
@@ -18087,7 +17943,7 @@
 		},
 		"df8b": {
 			"en-US": "Chosen units",
-			"fr-FR": "Unités choisies",
+			"fr-FR": "Choisies",
 			"de-DE": "Gewählte",
 			"it-IT": "Unità scelte",
 			"es-ES": "Elegidas",
@@ -18142,7 +17998,7 @@
 			"ru-RU": "Журнал ИИ выключен. [AILOG ON] включает его."
 		},
 		"df90": {
-			"en-US": "Favorite Units",
+			"en-US": "Favorite units",
 			"fr-FR": "Unités favorites",
 			"de-DE": "Lieblingseinheiten",
 			"it-IT": "Unità preferite",
@@ -18150,7 +18006,7 @@
 			"ru-RU": "Любимые юниты"
 		},
 		"df91": {
-			"en-US": "Enable Favorite",
+			"en-US": "Enable favorite",
 			"fr-FR": "Activer la favorite",
 			"de-DE": "Liebling aktivieren",
 			"it-IT": "Attiva preferita",
@@ -18229,21 +18085,13 @@
 			"es-ES": "Has perdido",
 			"ru-RU": "Вы проиграли"
 		},
-		"df9b": {
-			"en-US": "AI Rules",
-			"fr-FR": "Règles de l'IA",
-			"de-DE": "KI-Regeln",
-			"it-IT": "Regole IA",
-			"es-ES": "Reglas de la IA",
-			"ru-RU": "Правила ИИ"
-		},
 		"df9c": {
-			"en-US": "On: the computer players use the rule Repair units upgrade too. Their repair units upgrade the units near them, for the material a depot takes. Off: they upgrade at their depots only. Needs that rule on the page Units and buildings.",
-			"fr-FR": "Activé : les joueurs ordinateur utilisent aussi la règle Unité Rép. améliore. Leurs unités de réparation améliorent les unités proches, pour le minerai que prend un dépôt. Désactivé : ils n'améliorent que dans leurs dépôts. Demande cette règle à la page Unités et bâtiments.",
-			"de-DE": "Ein: Auch die Computerspieler benutzen die Regel Reparier-Einh. Upgrade. Ihre Reparier-Einheiten verbessern Einheiten in der Nähe für den Rohstoff, den ein Depot nimmt. Aus: Sie verbessern nur in ihren Depots. Braucht diese Regel auf der Seite Einheiten und Gebäude.",
-			"it-IT": "On: anche i giocatori computer usano la regola Riparazioni aggiorna. Le loro unità riparazioni migliorano le unità vicine, per la materia prima che prende un arsenale. Off: migliorano solo nei loro arsenali. Richiede questa regola nella pagina Unità ed edifici.",
-			"es-ES": "Activado: los jugadores ordenador también usan la regla Unid. reparación mejora. Sus unidades de reparación mejoran las unidades cercanas, por la materia prima que toma un taller. Desactivado: solo mejoran en sus talleres. Necesita esa regla en la página Unidades y edificios.",
-			"ru-RU": "Вкл: компьютерные игроки тоже используют правило «Ремонтник модерн.». Их ремонтники модернизируют юниты рядом за сырье, которое берет гараж. Выкл: они модернизируют только в гаражах. Нужно это правило на странице «Юниты и здания»."
+			"en-US": "On: the computer players use the rule Repair units upgrade too. Their repair units upgrade the units near them, for the material a depot takes. Off: they upgrade at their depots only. Needs that rule on the tab Game.",
+			"fr-FR": "Activé : les joueurs ordinateur utilisent aussi la règle Unité Rép. améliore. Leurs unités de réparation améliorent les unités proches, pour le minerai que prend un dépôt. Désactivé : ils n'améliorent que dans leurs dépôts. Demande cette règle dans l'onglet Partie.",
+			"de-DE": "Ein: Auch die Computerspieler benutzen die Regel Reparier-Einh. Upgrade. Ihre Reparier-Einheiten verbessern Einheiten in der Nähe für den Rohstoff, den ein Depot nimmt. Aus: Sie verbessern nur in ihren Depots. Braucht diese Regel auf dem Reiter Spiel.",
+			"it-IT": "On: anche i giocatori computer usano la regola Riparazioni aggiorna. Le loro unità riparazioni migliorano le unità vicine, per la materia prima che prende un arsenale. Off: migliorano solo nei loro arsenali. Richiede questa regola nella scheda Partita.",
+			"es-ES": "Activado: los jugadores ordenador también usan la regla Unid. reparación mejora. Sus unidades de reparación mejoran las unidades cercanas, por la materia prima que toma un taller. Desactivado: solo mejoran en sus talleres. Necesita esa regla en la pestaña Partida.",
+			"ru-RU": "Вкл: компьютерные игроки тоже используют правило «Ремонтник модерн.». Их ремонтники модернизируют юниты рядом за сырье, которое берет гараж. Выкл: они модернизируют только в гаражах. Нужно это правило на вкладке «Игра»."
 		},
 		"df9d": {
 			"en-US": "On: the builders of the computer players take material from their complex while they work next to it, so they do not have to fetch it afterwards. Off: they fetch it between two jobs. Needs the rule Auto transfer.",
@@ -18598,11 +18446,11 @@
 			"ru-RU": "оставшуюся работу делают другие."
 		},
 		"dfcd": {
-			"en-US": "Cursor reasons",
-			"fr-FR": "Raisons du curseur",
-			"de-DE": "Cursor-Gründe",
-			"it-IT": "Motivi del cursore",
-			"es-ES": "Motivos del cursor",
+			"en-US": "Reasons at the cursor",
+			"fr-FR": "Raisons au curseur",
+			"de-DE": "Gründe am Cursor",
+			"it-IT": "Motivi al cursore",
+			"es-ES": "Motivos en el cursor",
 			"ru-RU": "Причины у курсора"
 		},
 		"dfce": {
@@ -18644,14 +18492,6 @@
 			"it-IT": "Un clic su un'unità in modalità Auto dice cosa fa o cosa attende: in viaggio verso un'unità, attende materiale, niente da riparare.",
 			"es-ES": "Un clic en una unidad en modo Auto dice qué hace o qué espera: en camino a una unidad, espera material, nada que reparar.",
 			"ru-RU": "Щелчок по юниту в автоматическом режиме показывает, что он делает или чего ждёт: в пути к юниту, ждёт материал, нечего чинить."
-		},
-		"dfd3": {
-			"en-US": "Messages, hints",
-			"fr-FR": "Messages, conseils",
-			"de-DE": "Meldungen, Hinweise",
-			"it-IT": "Messaggi, consigli",
-			"es-ES": "Mensajes, consejos",
-			"ru-RU": "Сообщения, подсказки"
 		},
 		"dfd4": {
 			"en-US": "Ranges on grid lines",
@@ -18839,10 +18679,10 @@
 		},
 		"e2b4": {
 			"en-US": "Unit paths",
-			"fr-FR": "Trajets des unités",
-			"de-DE": "Wege der Einheiten",
-			"it-IT": "Percorsi delle unità",
-			"es-ES": "Rutas de las unidades",
+			"fr-FR": "Trajets d'unités",
+			"de-DE": "Einheitenwege",
+			"it-IT": "Percorsi unità",
+			"es-ES": "Rutas de unidad",
 			"ru-RU": "Пути юнитов"
 		},
 		"e2b5": {
@@ -19031,10 +18871,10 @@
 		},
 		"e2cd": {
 			"en-US": "Unit menus",
-			"fr-FR": "Menus des unités",
-			"de-DE": "Menüs der Einheiten",
-			"it-IT": "Menu delle unità",
-			"es-ES": "Menús de las unidades",
+			"fr-FR": "Menus d'unités",
+			"de-DE": "Einheitenmenüs",
+			"it-IT": "Menu unità",
+			"es-ES": "Menús de unidad",
 			"ru-RU": "Меню юнитов"
 		},
 		"e2ce": {
@@ -19055,10 +18895,10 @@
 		},
 		"e2d1": {
 			"en-US": "Color groups",
-			"fr-FR": "Groupes couleur",
+			"fr-FR": "Groupes",
 			"de-DE": "Farbgruppen",
-			"it-IT": "Gruppi a colori",
-			"es-ES": "Grupos de color",
+			"it-IT": "Gruppi",
+			"es-ES": "Grupos",
 			"ru-RU": "Группы"
 		},
 		"e2d2": {
@@ -19124,6 +18964,302 @@
 			"it-IT": "On: i giocatori computer costruiscono camion di rifornimento che portano materiale ai costruttori lontani da un magazzino. Off: quei costruttori vanno a prenderlo da soli. Richiede la regola Rifornimento auto.",
 			"es-ES": "Activado: los jugadores ordenador construyen camiones de suministro que llevan material a los constructores lejos de un almacén. Desactivado: esos constructores lo buscan ellos mismos. Necesita la regla Abastecimiento auto.",
 			"ru-RU": "Вкл: компьютерные игроки строят машины снабжения, которые возят материал строителям вдали от склада. Выкл: эти строители ездят за ним сами. Нужно правило «Автоснабжение»."
+		},
+		"e2d7": {
+			"en-US": "Computers",
+			"fr-FR": "Ordinateurs",
+			"de-DE": "Computer",
+			"it-IT": "Computer",
+			"es-ES": "Ordenadores",
+			"ru-RU": "Компьютеры"
+		},
+		"e2d8": {
+			"en-US": "Auto units",
+			"fr-FR": "Unités auto",
+			"de-DE": "Auto-Einheiten",
+			"it-IT": "Unità auto",
+			"es-ES": "Unidades auto",
+			"ru-RU": "Автоюниты"
+		},
+		"e2d9": {
+			"en-US": "Panels",
+			"fr-FR": "Panneaux",
+			"de-DE": "Felder",
+			"it-IT": "Pannelli",
+			"es-ES": "Paneles",
+			"ru-RU": "Панели"
+		},
+		"e2da": {
+			"en-US": "Messages",
+			"fr-FR": "Messages",
+			"de-DE": "Meldungen",
+			"it-IT": "Messaggi",
+			"es-ES": "Mensajes",
+			"ru-RU": "Сообщения"
+		},
+		"e2db": {
+			"en-US": "Building",
+			"fr-FR": "Construction",
+			"de-DE": "Bauen",
+			"it-IT": "Costruzione",
+			"es-ES": "Construcción",
+			"ru-RU": "Строительство"
+		},
+		"e2dc": {
+			"en-US": "Turns, moves",
+			"fr-FR": "Tours, trajets",
+			"de-DE": "Züge, Wege",
+			"it-IT": "Turni, mosse",
+			"es-ES": "Turnos, rutas",
+			"ru-RU": "Ходы, движение"
+		},
+		"e2dd": {
+			"en-US": "Buttons, mouse",
+			"fr-FR": "Boutons, souris",
+			"de-DE": "Knöpfe, Maus",
+			"it-IT": "Pulsanti, mouse",
+			"es-ES": "Botones, ratón",
+			"ru-RU": "Кнопки, мышь"
+		},
+		"e2de": {
+			"en-US": "At work",
+			"fr-FR": "Au travail",
+			"de-DE": "Bei der Arbeit",
+			"it-IT": "Al lavoro",
+			"es-ES": "En plena obra",
+			"ru-RU": "За работой"
+		},
+		"e2df": {
+			"en-US": "Constructors also build",
+			"fr-FR": "Les constructeurs font aussi",
+			"de-DE": "Konstrukteure bauen auch",
+			"it-IT": "I costruttori fanno anche",
+			"es-ES": "Los constructores hacen también",
+			"ru-RU": "Конструкторы строят также"
+		},
+		"e2e0": {
+			"en-US": "Orders",
+			"fr-FR": "Ordres",
+			"de-DE": "Befehle",
+			"it-IT": "Ordini",
+			"es-ES": "Órdenes",
+			"ru-RU": "Приказы"
+		},
+		"e2e1": {
+			"en-US": "Enemy fire",
+			"fr-FR": "Feu ennemi",
+			"de-DE": "Feindliches Feuer",
+			"it-IT": "Fuoco nemico",
+			"es-ES": "Fuego enemigo",
+			"ru-RU": "Огонь врага"
+		},
+		"e2e2": {
+			"en-US": "Rules they use too",
+			"fr-FR": "Règles qu'ils suivent aussi",
+			"de-DE": "Regeln auch für sie",
+			"it-IT": "Regole valide anche per loro",
+			"es-ES": "Reglas que también usan",
+			"ru-RU": "Правила и для них"
+		},
+		"e2e3": {
+			"en-US": "Saves",
+			"fr-FR": "Sauvegardes",
+			"de-DE": "Spielstände",
+			"it-IT": "Salvataggi",
+			"es-ES": "Partidas guardadas",
+			"ru-RU": "Сохранения"
+		},
+		"e2e4": {
+			"en-US": "Errors, reports",
+			"fr-FR": "Erreurs, rapports",
+			"de-DE": "Fehler, Berichte",
+			"it-IT": "Errori, rapporti",
+			"es-ES": "Errores, informes",
+			"ru-RU": "Ошибки, отчёты"
+		},
+		"e2e5": {
+			"en-US": "Stores",
+			"fr-FR": "Stocks",
+			"de-DE": "Lager",
+			"it-IT": "Magazzini",
+			"es-ES": "Almacenes",
+			"ru-RU": "Хранилища"
+		},
+		"e2e6": {
+			"en-US": "Idle or upgradeable",
+			"fr-FR": "Inactives ou améliorables",
+			"de-DE": "Untätig oder aufrüstbar",
+			"it-IT": "Inattive o migliorabili",
+			"es-ES": "Inactivas o mejorables",
+			"ru-RU": "Простой и модернизация"
+		},
+		"e2e7": {
+			"en-US": "Letters on units",
+			"fr-FR": "Lettres sur les unités",
+			"de-DE": "Buchstaben auf Einheiten",
+			"it-IT": "Lettere sulle unità",
+			"es-ES": "Letras en las unidades",
+			"ru-RU": "Буквы на юнитах"
+		},
+		"e2e8": {
+			"en-US": "Lines and paths",
+			"fr-FR": "Lignes et trajets",
+			"de-DE": "Linien und Wege",
+			"it-IT": "Linee e percorsi",
+			"es-ES": "Líneas y rutas",
+			"ru-RU": "Линии и пути"
+		},
+		"e2e9": {
+			"en-US": "Units menu display",
+			"fr-FR": "Affichage du menu des unités",
+			"de-DE": "Anzeige des Einheitenmenüs",
+			"it-IT": "Aspetto del menu delle unità",
+			"es-ES": "Vista del menú de unidades",
+			"ru-RU": "Вид меню юнитов"
+		},
+		"e2ea": {
+			"en-US": "In range of enemies",
+			"fr-FR": "À portée des ennemis",
+			"de-DE": "In Reichweite von Feinden",
+			"it-IT": "A portata dei nemici",
+			"es-ES": "Al alcance de enemigos",
+			"ru-RU": "Под прицелом врагов"
+		},
+		"e2eb": {
+			"en-US": "What you remember",
+			"fr-FR": "Ce que vous retenez",
+			"de-DE": "Was Sie sich merken",
+			"it-IT": "Cosa ricordate",
+			"es-ES": "Lo que recuerda",
+			"ru-RU": "Что вы помните"
+		},
+		"e2ec": {
+			"en-US": "Research",
+			"fr-FR": "Recherche",
+			"de-DE": "Forschung",
+			"it-IT": "Ricerca",
+			"es-ES": "Investigación",
+			"ru-RU": "Исследования"
+		},
+		"e2ed": {
+			"en-US": "Display buttons",
+			"fr-FR": "Boutons d'affichage",
+			"de-DE": "Anzeigetasten",
+			"it-IT": "Pulsanti di visualizzazione",
+			"es-ES": "Botones de pantalla",
+			"ru-RU": "Кнопки показа"
+		},
+		"e2ee": {
+			"en-US": "Hints",
+			"fr-FR": "Conseils",
+			"de-DE": "Hinweise",
+			"it-IT": "Suggerimenti",
+			"es-ES": "Consejos",
+			"ru-RU": "Подсказки"
+		},
+		"e2ef": {
+			"en-US": "Message log",
+			"fr-FR": "Journal des messages",
+			"de-DE": "Meldungsprotokoll",
+			"it-IT": "Registro messaggi",
+			"es-ES": "Registro de mensajes",
+			"ru-RU": "Журнал сообщений"
+		},
+		"e2f0": {
+			"en-US": "Build menu",
+			"fr-FR": "Menu de construction",
+			"de-DE": "Baumenü",
+			"it-IT": "Menu di costruzione",
+			"es-ES": "Menú de construcción",
+			"ru-RU": "Меню строительства"
+		},
+		"e2f1": {
+			"en-US": "Quick orders",
+			"fr-FR": "Ordres rapides",
+			"de-DE": "Schnellbefehle",
+			"it-IT": "Ordini rapidi",
+			"es-ES": "Órdenes rápidas",
+			"ru-RU": "Быстрые приказы"
+		},
+		"e2f2": {
+			"en-US": "Computer turns",
+			"fr-FR": "Tours des ordinateurs",
+			"de-DE": "Computerzüge",
+			"it-IT": "Turni del computer",
+			"es-ES": "Turnos del ordenador",
+			"ru-RU": "Ходы компьютера"
+		},
+		"e2f3": {
+			"en-US": "When they move",
+			"fr-FR": "Quand elles se déplacent",
+			"de-DE": "Wann sie sich bewegen",
+			"it-IT": "Quando si muovono",
+			"es-ES": "Cuándo se mueven",
+			"ru-RU": "Когда они движутся"
+		},
+		"e2f4": {
+			"en-US": "Top bar",
+			"fr-FR": "Barre du haut",
+			"de-DE": "Obere Leiste",
+			"it-IT": "Barra superiore",
+			"es-ES": "Barra superior",
+			"ru-RU": "Верхняя панель"
+		},
+		"e2f5": {
+			"en-US": "Mouse and keys",
+			"fr-FR": "Souris et touches",
+			"de-DE": "Maus und Tasten",
+			"it-IT": "Mouse e tasti",
+			"es-ES": "Ratón y teclas",
+			"ru-RU": "Мышь и клавиши"
+		},
+		"e2f6": {
+			"en-US": "New game screens",
+			"fr-FR": "Écrans de nouvelle partie",
+			"de-DE": "Neues Spiel",
+			"it-IT": "Schermate nuova partita",
+			"es-ES": "Pantallas de partida nueva",
+			"ru-RU": "Экраны новой игры"
+		},
+		"e2f7": {
+			"en-US": "Control groups",
+			"fr-FR": "Groupes de contrôle",
+			"de-DE": "Kontrollgruppen",
+			"it-IT": "Gruppi di controllo",
+			"es-ES": "Grupos de control",
+			"ru-RU": "Группы управления"
+		},
+		"e2f8": {
+			"en-US": "Range and map displays",
+			"fr-FR": "Portées et carte",
+			"de-DE": "Reichweiten und Karte",
+			"it-IT": "Raggi e mappa",
+			"es-ES": "Alcances y mapa",
+			"ru-RU": "Дальность и карта"
+		},
+		"e2f9": {
+			"en-US": "Builders and factories",
+			"fr-FR": "Constructeurs et usines",
+			"de-DE": "Baufahrzeuge und Fabriken",
+			"it-IT": "Costruttori e fabbriche",
+			"es-ES": "Constructores y fábricas",
+			"ru-RU": "Строители и заводы"
+		},
+		"e2fa": {
+			"en-US": "Defense",
+			"fr-FR": "Défense",
+			"de-DE": "Abwehr",
+			"it-IT": "Difesa",
+			"es-ES": "Defensa",
+			"ru-RU": "Оборона"
+		},
+		"e2fb": {
+			"en-US": "All",
+			"fr-FR": "Tous",
+			"de-DE": "Alle",
+			"it-IT": "Tutti",
+			"es-ES": "Todos",
+			"ru-RU": "Все"
 		}
 	}
 }

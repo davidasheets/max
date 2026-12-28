@@ -122,16 +122,16 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 | Building attack button | `building_attack_button` | Off | The Sentry button of a unit or turret that can fire at buildings opens a sub-menu Units / Buildings / Both / Off: on Buildings only buildings are fired at (status "Sentry (buildings)"), on Both units first and then buildings (status "Sentry (both)") (#147, #173, #236). Needs #145 or #146. |
 | Auto bulldozers / Auto repair / Auto supply / Auto scouting | `auto_bulldozers`, `auto_repair`, `auto_supply`, `auto_scouting` | On | Allow the auto units of section 4. |
 | Surveyor coverage (#151) | `surveyor_coverage` | Off | Auto surveyors drive long straight lanes through unsurveyed ground, one lane 3 squares next to the other (lawn mower), instead of the nearest unsurveyed square. Works in network games too. |
-| Service busy builders | `auto_repair_busy_builders` | Off | Auto repair and upgrade units also go to builders that are still building and wait for them; off, they skip busy builders and service other units (#177). |
-| Enable Favorite / Chance (%) / Gold share (%) / Based on strategy / five units | `ai_favorite`, `ai_favorite_chance`, `ai_favorite_gold`, `ai_favorite_by_strategy`, `ai_favorite_tank`, `_launcher`, `_assault_gun`, `_bomber`, `_scout` | Off, 50, 60, No, all Yes | Each computer player rolls whether it has a favorite attack unit and which of the allowed ones: up to the set share of its upgrade gold and most of its research go into it, and it builds more of them. The strategy can name the unit instead of the roll (Air the plane, Fast attack the scout ...) (#367). Not in network games. |
-| AI Rules: Repair units upgrade / Auto transfer / Auto supply | `ai_repair_upgrades`, `ai_auto_transfer`, `ai_auto_supply` | On, Off, Off | Page AI Rules: whether the computer players use these rules as well, each only while the rule itself is on. Auto transfer: their builders take material from the complex they work next to, in the last two turns of an item. Auto supply: up to four supply trucks per team bring material to builders away from the stores (#366). Not in network games. |
+| Wait to repair busy builders | `auto_repair_busy_builders` | Off | Auto repair and upgrade units also go to builders that are still building and wait for them; off, they skip busy builders and service other units (#177). |
+| Enable favorite / Chance (%) / Gold share (%) / Based on strategy / five units | `ai_favorite`, `ai_favorite_chance`, `ai_favorite_gold`, `ai_favorite_by_strategy`, `ai_favorite_tank`, `_launcher`, `_assault_gun`, `_bomber`, `_scout` | Off, 50, 60, No, all Yes | Each computer player rolls whether it has a favorite attack unit and which of the allowed ones: up to the set share of its upgrade gold and most of its research go into it, and it builds more of them. The strategy can name the unit instead of the roll (Air the plane, Fast attack the scout ...) (#367). Not in network games. |
+| Rules they use too: Repair units upgrade / Auto transfer / Auto supply | `ai_repair_upgrades`, `ai_auto_transfer`, `ai_auto_supply` | On, Off, Off | Tab Computers: whether the computer players use these rules as well, each only while the rule itself is on. Auto transfer: their builders take material from the complex they work next to, in the last two turns of an item. Auto supply: up to four supply trucks per team bring material to builders away from the stores (#366). Not in network games. |
 | Auto units avoid fire | `auto_units_avoid_danger` | On | Auto units keep out of known enemy fire (#51). |
 | Auto abandon action | `auto_units_abandon_action` | On | An auto unit in the middle of a job in enemy fire gives it up and leaves (#67). |
-| Auto units attack history / Attack history turns | `auto_units_attack_history`, `auto_units_attack_history_turns` | Off, 10 (2 to 100) | Your team remembers where its units were attacked and auto units keep out of those areas for that many turns (#165). Needs Auto units avoid fire. |
+| Attack history / Turns in history | `auto_units_attack_history`, `auto_units_attack_history_turns` | Off, 10 (2 to 100) | Your team remembers where its units were attacked and auto units keep out of those areas for that many turns (#165). Needs Auto units avoid fire. |
 | Remove lost units | `repair_lost_units` | On | Loading repairs map entries of units that no longer exist, left by older versions (#36). |
 | Safe AI turn save | `safe_save` | On | A save asked for during computer turns, or while units move, waits for a calm moment. Saves are deterministic (#2). |
 
-The Rules dialog has nine pages: Victory, Units and buildings, Builders, Construction, Combat, Automation, Favorite Units, Auto safety, Safety. It is reachable from More
+The Rules dialog has five tabs: Game, Builders, Auto units, Computers and Safety. It is reachable from More
 Preferences and from the custom game options. In a running game it edits that game.
 
 **Rules in network games (#102):** the rules, `original_game` included, are sent to all players of a network game with
@@ -157,10 +157,10 @@ Each one can be switched off in Controls.
 | Feature | What it does |
 |---|---|
 | Fill / Empty (keys Q / E) (#26) | Builders and supply trucks fill from or empty into the complex they stand next to. Factories that are building are included. |
-| Fill on arrival (#333) | An engineer or constructor that stops next to a complex with material fills itself. An Auto button in its menu switches it per unit; Controls, Builders sets it to Off, Chosen units (default) or All builders. Kept in saves. Not in network games. |
+| Fill on arrival (#333) | An engineer or constructor that stops next to a complex with material fills itself. An Auto button in its menu switches it per unit; Controls > Building sets it to Off, Chosen units (default) or All builders. Kept in saves. Not in network games. |
 | Repeat build (key C) (#37) | Starts the last building or unit of that builder type at the same speed, including Path and Square. |
 | Clone key (K) (#352) | With a builder selected, point at one of your buildings (or at a builder at work) and press K: the builder gets the order for the same type at your usual speed. A message says why when it cannot. |
-| Build hotkeys (#243) | A Hotkey button in the build menu of engineers and constructors sets a key (a free letter, Alt + letter, or a number key alone or with Shift, Alt or Ctrl, which then no longer works as a unit menu button or control group key) for a building with Done, Path or Square and a speed; the key starts that build with the builder selected. Roads, bridges, water platforms and Road/Bridge keys work for both builders. Kept for all games, shown in the Key list, switched off or cleared on the Keys dialog. |
+| Build hotkeys (#243) | A Hotkey button in the build menu of engineers and constructors sets a key (a free letter, Alt + letter, or a number key alone or with Shift, Alt or Ctrl, which then no longer works as a unit menu button or control group key) for a building with Done, Path or Square and a speed; the key starts that build with the builder selected. Roads, bridges, water platforms and Road/Bridge keys work for both builders. Kept for all games, shown in the Key list, switched off or cleared in Controls > Keys. |
 | Square build (#7) | An engineer's Square button builds the item on a 2x2 square including its own square. It goes round the side that leaves the engineer a way out. With the mouse on the engineer's own square the first free one of the four squares is used, and a click on a blocked choice next to the engineer does not end the picking (#188). |
 | Max Material (#27) | A button on the mining allocation screen gives the best fuel/material/gold split over all mines (free capacity to fuel last), with a Maintain Max Material check box (#266); its text and the caption of the button in light letters of a readable size ([issue 8](https://github.com/davidasheets/max/issues/8)). Changing a mine's allocation by hand clears it (#181). |
 | Connector transfer (#24) | Transfer from connectors and other buildings without cargo. |
@@ -170,23 +170,23 @@ Each one can be switched off in Controls.
 | Exact cost transfer (#198) | A check box "Load exact cost" in the build menu of engineers and constructors ([issue 8](https://github.com/davidasheets/max/issues/8)): next to a complex the builder takes or gives back raw material when the build starts, so that it holds exactly the cost of the chosen speed (what goes back is cut to the complex's free room). Dimmed when it cannot. Not in network games. |
 | Factory menu | Opens on the unit being built and keeps the shown unit when the build rate changes. |
 | Follow (#42) | A unit follows another of your units at the offset it had, and keeps off squares on the leader's path or right in front of it. It stops when the target is gone or the follower gets another order. |
-| Turrets back on sentry (#143, #255) | A gun turret, anti-aircraft turret, artillery turret or missile launcher of the player whose attack is over resets to its turret type's current Behavior panel default (Wait, Sentry units, Sentry buildings or Sentry both). On the Rules Combat page (#179) but kept in the player's settings, so it shows and changes the same in and out of a game; off by default; not in network games. |
-| Constructor series (#150) | Controls, Builders, on by default: Path and Square buttons in the build menu of a constructor build a line (ending on the mouse square, so it can start on either side of the constructor, #189) or a 4x4 block of buildings one after the other; the material comes by Auto transfer, so it needs that rule (not in network games). |
+| Turrets back on sentry (#143, #255) | A gun turret, anti-aircraft turret, artillery turret or missile launcher of the player whose attack is over resets to its turret type's current Behavior panel default (Wait, Sentry units, Sentry buildings or Sentry both). On the tab Game of the Rules (#179) but kept in the player's settings, so it shows and changes the same in and out of a game; off by default; not in network games. |
+| Constructor series (#150) | Controls > Building, on by default: Path and Square buttons in the build menu of a constructor build a line (ending on the mouse square, so it can start on either side of the constructor, #189) or a 4x4 block of buildings one after the other; the material comes by Auto transfer, so it needs that rule (not in network games). |
 | Factory rally point (#118) | A Rally button in the popup menu of your factories (shipyard, vehicle plants, air plant, training hall): click it, then a map square. A finished unit leaves the factory by itself onto a free square next to it and moves to the rally point, or to the nearest free square within 5 squares of it (the square nearest to the factory wins, a square another unit of the factory chose this turn is skipped). A second click clears the point; a unit that finds no free square next to the factory waits as in the original. Not for computer players. A line and a small square show the point of the selected factory. Kept in saves. |
 | Move Units button (#43) | "Move" in the top bar continues every unit that ran out of movement with a path left. |
-| Watch and Fast buttons (#200, #201, #259) | "Watch" and "Fast" in the top bar, left of Move, switch watching the computer turns (the slowdown and centring of #139/#178, setting `watch_ai`, plus panning to show your own units' and turrets' attacks after End Turn) and the fast computer turns, also during a computer turn; while on they look like Survey or Hits when on (olive frame, light caption with a dark green shadow). Keys F11 and Insert (Keys dialog). Move and Tasks are a little narrower to make room. Not in network games. |
+| Watch and Fast buttons (#200, #201, #259) | "Watch" and "Fast" in the top bar, left of Move, switch watching the computer turns (the slowdown and centring of #139/#178, setting `watch_ai`, plus panning to show your own units' and turrets' attacks after End Turn) and the fast computer turns, also during a computer turn; while on they look like Survey or Hits when on (olive frame, light caption with a dark green shadow). Keys F11 and Insert (Controls > Keys). Move and Tasks are a little narrower to make room. Not in network games. |
 | Cont (#241) | An engineer building a line or a square (or a chain of lines) and a constructor building a series have the button Cont in their menu: it picks more lines that follow the builder's work, with the building and build rate of its series, starting at the end of its last line (its last site). Shift + click keeps a line and picks the next one from its end, a click without Shift (or a right click) adds the lines picked; a click again on the last end takes that line out; Esc or Cont again cancels, End Turn adds the lines picked so far. The builder works on meanwhile. Uses the switches of Chained Path builds and Constructor series. |
 | Chained Path builds (#205, #242) | Shift + click while picking the end of an engineer's Path adds the line and starts the next at its end; clicking the last end square again removes that segment, and a right click or End Turn ends the set and starts the builder with the lines marked so far (kept in saves). The lines of a constructor series chain the same way, also round corners (#205b). |
 | Ignored units (#262) | The "i" button above the cycle buttons or the Ignore unit key (I) marks the selected unit or building as ignored: no cycle kind but I, not counted in the Tasks list, the End Turn prompt or wasted production. An "i" badge marks it (switch and color in Displays). Kept in the save. |
 | Tasks button (#50, #67) | "Tasks" in the top bar opens a panel of unfinished things (including idle factories and, #261, units waiting in factories, placed in exit mode when selected) with counts. Three groups with headings (builders and units, buildings, problems); lines with nothing to do are faded and last ([issue 8](https://github.com/davidasheets/max/issues/8)). A line click selects the next unit of that kind, with a "k of n" box. Optional End Turn confirm. |
 | Unit cycle buttons (#41, #49, #64, #174, #261) | Above Play/Pause: a category button (W waiting builders, B idle builders, S idle surveyors, D damaged, M moves left, O buildings off, N non-generators off, F idle factories, R units waiting in factories, placed in exit mode when selected, H units stored in buildings, T loaded transports, E enemies that attacked us last turn, A our units hit last turn, I ignored units) and previous/next buttons. An enemy out of sight or a destroyed unit is its square (the map is centered there). Each step says "3 of 20: Idle builders" (its place and its kind, #281), a box above the "i" button counts the units of the chosen kinds, and the step after a square goes on from that square (#282). The letter is drawn like the Play/Pause glyphs. A click on the category button opens a list of all categories beside the portrait: a click picks one, Shift + click adds or removes categories, and the arrows step through every unit of the chosen ones (kept in the settings); a right click steps back one category. The chosen lines are drawn pressed with black text (#203). |
-| Queued moves (#79) | "Other units move at" Start of turn: units with a path left go on by themselves when the turn begins. The default, End of turn, is the original. |
-| Fast computer turns (#66, #139) | Once every human has ended the turn, the computer turns run without waiting for the frame time. The screen keeps updating. With "Slow AI in your view" (Controls, Moves) the turn runs at the normal speed again while a computer unit that you can see moves or fires on your screen, from its first step (#178). "Slow & center in scan" (Controls, Moves, off by default) also slows down and centres the map on an enemy unit that moves or fires anywhere in your scan range (#178); holding the mouse button on the minimap keeps the map where you point until you let go (#210). Quick self moves (Controls, Moves, off by default, #283) also runs the end of your own turn fast (the attacks and moves of your units after End Turn). |
-| Control groups (#75) | Ctrl + 1 to 9 stores the selected unit, or the selected group of units, as control group 1 to 9 of your team; Alt + 1 to 9 selects it (several units become a group that moves together, the first unit leads), and Alt + the same digit again centres the map on it. Destroyed units leave the group, stored units come back when they are on the map. Kept in the save files. The two keys are on the Keys dialog (None switches a function off). |
+| Queued moves (#79) | "Other units" under When they move at Start of turn: units with a path left go on by themselves when the turn begins. The default, End of turn, is the original. |
+| Fast computer turns (#66, #139) | Once every human has ended the turn, the computer turns run without waiting for the frame time. The screen keeps updating. With "Slow AI in your view" (Controls > Turns, moves) the turn runs at the normal speed again while a computer unit that you can see moves or fires on your screen, from its first step (#178). "Slow & center in scan" (Controls > Turns, moves; off by default) also slows down and centres the map on an enemy unit that moves or fires anywhere in your scan range (#178); holding the mouse button on the minimap keeps the map where you point until you let go (#210). Quick self moves (Controls > Turns, moves; off by default, #283) also runs the end of your own turn fast (the attacks and moves of your units after End Turn). |
+| Control groups (#75) | Ctrl + 1 to 9 stores the selected unit, or the selected group of units, as control group 1 to 9 of your team; Alt + 1 to 9 selects it (several units become a group that moves together, the first unit leads), and Alt + the same digit again centres the map on it. Destroyed units leave the group, stored units come back when they are on the map. Kept in the save files. The two keys are in Controls > Keys (None switches a function off). |
 | Mouse wheel in menus (#87) | The wheel scrolls the list under the pointer like its up and down arrows: reports, build menus (unit list and factory queue), upgrades, the start-of-game Purchase menu (both lists), depot/dock/hangar/barracks, Loadout and Autosaves lists, help and text dialogs, Save and Load. In settings dialogs with pages it turns the page (down next, up previous). Over a slider (transfer, mining allocation, purchase cargo amount) one notch is one step, up for more. Controls switch "Wheel scrolls lists"; off is the original, where the wheel does nothing in menus. |
 | Drag the map (#362) | Hold the middle mouse button (the wheel) and move the mouse to move the map. |
 | Unit popup sub-menus (#173) | Buttons with several modes open a sub-menu in the popup: Auto of a surveyor (Normal, Area, Off), Auto of a repair unit (Repair, Upgrade, Both, Area, Off; Upgrade and Both with "Repair units upgrade") and Sentry (Units, Buildings, Both, Off, with "Building attack button"). They replace the separate Auto upg and BLD ATK buttons. The Auto button of the bulldozer, the supply truck and the scouts opens the same Normal / Area / Off sub-menu (#205), which took the place of Shift + Auto. |
-| Shift waypoints (#176, #240) | Shift + click on the map adds a move destination after the last one; Shift + click on a destination already in the series takes it out again. The unit drives the legs one after the other and the chained path is drawn while it is selected. Kept in saves. Switch "Shift movement waypoints" (Controls, Moves, on by default). |
+| Shift waypoints (#176, #240) | Shift + click on the map adds a move destination after the last one; Shift + click on a destination already in the series takes it out again. The unit drives the legs one after the other and the chained path is drawn while it is selected. Kept in saves. Switch "Shift + click adds stops" (Controls > Turns, moves; on by default). |
 | Road/Bridge (#186) | A "Road/Bridge" entry in the build menu of engineers, and "Road/Bridge (2x2)" for constructors (with Constructor roads and Constructor bridges), builds a road on each land square and a bridge on each water square, so one Path, chained Path, Square or series crosses land and water. Its picture and icon are half road, half bridge (#274). |
 | Units in the way of lines (#244b) | A unit on a square of an engineer's line or a site of a constructor series does not refuse the pick. Own waiting or sentry units in the way step 1-2 squares aside, clear of the rest of the line (Move own units aside, on by default); otherwise the builder leaves the square or site out (Units in the way: Skip, the default) or waits for the unit (Wait). Both are on the Controls page Builders. Player teams only, not in network games. |
 | Skip existing items (#244) | A line, square, chain, block or series of roads, bridges, Road/Bridge, water platforms or connectors skips the squares that already have the team's own item of that kind (roads and bridges count for each other) instead of refusing the order; water platforms and bridges also skip land squares, and a partly covered 2x2 step of a constructor builds only the squares still needed. A line or series may start or end on the item, a series passes over 2x2 sites that need nothing, and the squares of a line being drawn are framed. A pick with nothing to build is refused. A single 2x2 block (Done, not a series) may also be placed on a partly covered site (bug report 061). A build order given while the builder is still moving stops it first and asks for the order again, instead of leaving it stuck between two squares (bug report 062); a builder bobbing on water does not count as moving (bug report 067), nor does one that ran out of movement on its way: the build, also one by a key or of a building set, takes the place of the rest of its move. Player teams only. |
@@ -222,8 +222,8 @@ All are for human players, through an Auto button in the unit's popup menu, and 
   An idle truck at half cargo or less fills up at the nearest complex (#257).
 - **Unreachable and busy targets (#177):** auto repair, upgrade and supply units skip a unit they cannot reach and serve
   another one, reach a builder or bulldozer on a 2x2 site from any of its four squares, and do not park on the next
-  square of a builder's line, square or series when another square next to it is free. See also "Service busy
-  builders" in the Rules.
+  square of a builder's line, square or series when another square next to it is free. See also "Wait to
+  repair busy builders" in the Rules.
 - **Auto scouting (#76):** scouts, AWACs and fast boats explore the squares your team has not seen for the longest time.
   Scouts split the map between them.
 - **Work areas (#54):** Area in the Auto sub-menu (#173, #205) picks a rectangle the unit works in and puts it on Auto. It is drawn while the unit is selected.
@@ -337,7 +337,7 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   a unit the player does not see.
 - **Automatic unit reasons** (#341, on by default): a click on a unit on auto says what it does or waits for.
 - **Units under an aircraft** (#356): the name under the map gets "(+1)" when more clicks on the square reach more units.
-- **Messages, hints page:** these settings and those of the messages below have a page of their own in Displays.
+- **Messages tab:** these settings and those of the messages below have a tab of their own in Displays.
 - **Research details** (#120): the Research Topics screen shows, for the topic under the mouse, the points (research
   center turns) spent so far and those still to go to the next level, light on dark above the buttons
   ([issue 8](https://github.com/davidasheets/max/issues/8); before, small and tan under each topic).
@@ -377,7 +377,7 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 
 ### Range circles
 - **Ranges on grid lines** (#371, off by default): weapon and scan ranges follow the grid lines instead of a circle, so
-  that every square inside the line is in range and every other one is not (`range_grid_lines`, Displays, Status marks;
+  that every square inside the line is in range and every other one is not (`range_grid_lines`, Displays > Map;
   `src/rangeoutline.cpp`).
 - Held keys draw the range circles of many units at once: own ground, own air and own scan, and the same three for
   enemies.
@@ -417,9 +417,9 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Save screens:** the Load/Save and Autosaves screens show the turn and date of each save.
 - **Autosaves screen:** an Autosaves button on the Files screen lists the autosave and its backups (`autosave_backups`,
   default 6, set in the Rules dialog) for loading.
-- **Key list (#162):** a Key list button on the More Preferences screen, and a key in a game (F9 by default, set on the
-  Actions page of the Keys dialog), open a scrolling list of every key of the game with its current key: the fixed keys
-  of the original game (map, game, units) and the keys of the Keys dialog as you set them. The Controls switch
+- **Key list (#162):** a Key list button on the More Preferences screen, and a key in a game (F9 by default, set on
+  Controls > Keys), open a scrolling list of every key of the game with its current key: the fixed keys
+  of the original game (map, game, units) and the keys of Controls > Keys as you set them. The Controls switch
   `key_reference` removes the button and the key.
 - **Bug report key (#73):** F12 writes `bugreports/NNN/` with:
   - a screenshot;
@@ -429,7 +429,7 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
     (#291);
   - an `info.txt`.
 
-  It also works during computer turns. With Mark bug reports (#279, Displays, Warnings, on by default; not
+  It also works during computer turns. With Mark bug reports (#279, Rules > Safety, on by default; not
   in network games) the key first stops the game: clicks on the map mark units (yellow frame) and squares (red cross,
   Shift + click for the square under a unit), Enter goes on to a dialog for a description of up to five lines, Esc or
   Cancel drops the report. The marked units and squares (with ids, hits and orders, and what stands on the squares) and
@@ -443,13 +443,13 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 
 ## 7. Keys
 
-All keys are on the Keys dialog:
+All keys are on the tab Keys of the Controls dialog:
 
-- **Actions page:** Fill (Q), Empty (E), Repeat build (C), Clone (K). These are letters that must not clash with map keys or popup
+- **Orders, groups and others:** Fill (Q), Empty (E), Repeat build (C), Clone (K). These are letters that must not clash with map keys or popup
   letters. Store group (Ctrl) and Select group (Alt) are held with a digit 1 to 9 for the control groups. Key list (F9) opens the
   list of all keys (#162). Record building set (F10) records a building set (#191). Build hotkeys switches the build
   hotkeys (#243) and Clear build hotkeys takes them all away.
-- **Displays page:** the held keys for own and enemy ground, air and scan ranges (Shift, Ctrl, Alt by default), the
+- **Range and map displays:** the held keys for own and enemy ground, air and scan ranges (Shift, Ctrl, Alt by default), the
   Survey toggle (Tab) and the Bug report key (F12). Any key the map does not use can be chosen.
 
 ---
@@ -458,25 +458,29 @@ All keys are on the Keys dialog:
 
 - **Languages (#116):** every text this port added is also in French, German, Italian, Spanish and Russian, in the terms
   of the original game.
-- **More Preferences hub (#65):** buttons Rules, Displays, Controls, Keys, Key list (#162) and AI, and the Original game check box (#101).
+- **More Preferences hub (#65):** buttons Rules, Displays, Controls, Key list (#162) and AI, and the Original game check box (#101).
 - **One dialog style:**
-  - Pages, with the Page row labelled "Page 2 of 4" (#81).
-  - Switches, named choices, numbers and keys.
-  - Help text when you point at a row.
-  - Defaults, Cancel and Done.
+  - Tabs with groups of rows in two columns, 600 pixels wide ([issue 8](https://github.com/davidasheets/max/issues/8));
+    the wheel and Page Up and Page Down change the tab. `src/settingspages.cpp` has the rows, `src/settingslayout.cpp` their
+    places.
+  - Check boxes for switches, named choices, numbers and keys. A row that needs another one is indented below it.
+  - Help text with the name of the row when you point at it.
+  - Defaults puts back the open tab only, Cancel drops the changes of all tabs, Done keeps them.
+  - The AI dialogs too: the AI economy shows all values at once and has a tab for each computer player.
 - **Colour buttons (#65, #80):** a colour button on every row with a colour opens a 32-colour grid to the right of the
   button. Colours follow Cancel and Done.
-  - The ResetClr button (#81) puts back only the colours; Defaults puts back only the values. It is only on pages with
+  - The Reset color button (#81) puts back only the colours of the open tab; Defaults puts back only the values. It is only on tabs with
     colours ([issue 8](https://github.com/davidasheets/max/issues/8)).
 - **Texts** ([issue 8](https://github.com/davidasheets/max/issues/8)): the switches of Rules say On and Off like those of the other dialogs (they
-  said Yes and No), "Shift waypoints" fits its row, and the button of the bug reports on the Load screen says so
+  said Yes and No), and the button of the bug reports on the Load screen says so
   (it was "Reports", like the reports of the units).
-- **Displays:** pages Map markers, Status marks, Enemies, Storage marks, Panels and reports, Messages and hints, and
-  Warnings.
-- **Controls:** pages Unit actions, Builders, Panel buttons and Moves (Fast computer turns and Slow AI in your view #139, queued moves
+  - Upgradeable buildings and upgradeable units have a colour each (`color_upgradable`, `color_upgradable_units`; a settings
+    file without the second takes the first for both).
+- **Displays:** tabs Map, Units, Enemies, Panels and Messages.
+- **Controls:** tabs Building; Turns, moves; Buttons, mouse; and Keys (Fast computer turns and Slow AI in your view #139, queued moves
   and the five auto unit move times).
-- **Rows for preferences:** Coordinated surveyors (Rules, Automation), Autosave backups (Rules, Safety, 1 to 50) and
-  the Random map button, Map editor buttons, Loadouts button and Even/odd site button switches (Controls, Panel buttons)
+- **Rows for preferences:** Coordinated surveyors (Rules > Auto units), Autosave backups (Rules > Safety, 1 to 50) and
+  the Random map button, Map editor buttons, Loadouts button and Even/odd site button switches (Controls > Buttons, mouse)
   have a row.
 - **Settings file:** `settings.json` is merged on install instead of overwritten.
 
@@ -491,7 +495,7 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
 - *(Retired in upstream merge)* Upstream `klei1984/max` (`0309be0c`) removed the AI target-team concept; computer players
   now treat all enemy teams as valid targets. See section 16 for details of what was removed.
 
-### AI economy (two pages)
+### AI economy
 - **Values:**
   - surplus raw / fuel / gold;
   - stockpile weight, factory divisor and factory every N turns;
@@ -987,7 +991,7 @@ Found by playing, not reported as an issue:
 - **Game replays (#318):** a file per game with what every team built, bought, researched, moved, lost and saw in each
   turn (`game_records` in the game folder, about 1.5 megabytes for 160 turns with four teams), with ways, shots and jobs
   in their order, ammo, rubble, deposits, surveys and research, to compare the player's choices with the computer
-  players'. Save a replay on the Safety page of the Rules dialog switches it for each game (`game_record`, on by
+  players'. Save a replay on the tab Safety of the Rules dialog switches it for each game (`game_record`, on by
   default); a save keeps the switch, and a loaded game goes on in its file. When a save of an earlier turn is loaded, a
   dialog asks whether to overwrite the later turns, to go on in a new replay with a copy of the turns before, to go
   on without one, or not to load (`src/recordchoicemenu.cpp`). Overwrite removes the later turns as soon as the save is loaded,

@@ -1023,33 +1023,33 @@ bool AiEconomy_LoadState(const std::string& text) {
     return true;
 }
 
-/* Page 1: what and how much the computer mines. Page 2: what it builds and how fast, its builders, surveyors and
- * defense. A page with fewer rows than AI_ECONOMY_PAGE_ROWS is filled up with -1.
+/* What and how much the computer mines, when it attacks and grows, what builds and searches for it, and its defense.
+ * Every value is in one group; the columns are equally high.
  */
-static constexpr std::array<std::array<int32_t, AI_ECONOMY_PAGE_ROWS>, AI_ECONOMY_PAGE_COUNT> AiEconomy_Pages{{
-    {AI_ECONOMY_FIRST, AI_ECONOMY_MIN_MINES, AI_ECONOMY_MINE_TURNS, AI_ECONOMY_MINES_PER_FACTORY, AI_ECONOMY_MAX_MINES,
-     AI_ECONOMY_MATERIAL_PRIORITY, AI_ECONOMY_SURPLUS_RAW, AI_ECONOMY_SURPLUS_FUEL, AI_ECONOMY_SURPLUS_GOLD,
-     AI_ECONOMY_STOCKPILE, AI_ECONOMY_ECOSPHERES_EARLY, AI_ECONOMY_ECOSPHERE_RATIO, AI_ECONOMY_REPAIR_GIVEUP,
-     AI_ECONOMY_STEALTH_WATCH},
-    {AI_ECONOMY_BUILD_SPEED, AI_ECONOMY_FACTORY_DIVISOR, AI_ECONOMY_FACTORY_TURNS, AI_ECONOMY_FIRST_FACTORY,
-     AI_ECONOMY_BUILDERS, AI_ECONOMY_SURVEYORS, AI_ECONOMY_SURVEY_COORDINATION, AI_ECONOMY_SURVEY_FIRST,
-     AI_ECONOMY_DEFENSE_DEPTH, AI_ECONOMY_DEFENSE_ORDERS, AI_ECONOMY_EARLY_DEFENSE, AI_ECONOMY_ARTILLERY,
-     AI_ECONOMY_RADAR_COVER, AI_ECONOMY_MINE_COVER},
-    {AI_ECONOMY_ATTACK_MARGIN, AI_ECONOMY_ATTACK_GATHER, AI_ECONOMY_POINTS_CHASE, AI_ECONOMY_ECOSPHERE_COVER,
-     AI_ECONOMY_FACTORY_SPARE, -1, -1, -1, -1, -1, -1, -1, -1, -1},
-}};
-
-int32_t AiEconomy_GetPageRows(int32_t page) {
-    const auto& rows = AiEconomy_Pages[std::clamp(page, 0, AI_ECONOMY_PAGE_COUNT - 1)];
-
-    return static_cast<int32_t>(std::count_if(rows.begin(), rows.end(), [](int32_t value) { return value >= 0; }));
+std::vector<AiEconomyGroup> AiEconomy_GetGroups() {
+    return {
+        {_(d8b4),
+         0,
+         {AI_ECONOMY_FIRST, AI_ECONOMY_MIN_MINES, AI_ECONOMY_MINE_TURNS, AI_ECONOMY_MINES_PER_FACTORY,
+          AI_ECONOMY_MAX_MINES, AI_ECONOMY_MATERIAL_PRIORITY, AI_ECONOMY_SURPLUS_RAW, AI_ECONOMY_SURPLUS_FUEL,
+          AI_ECONOMY_SURPLUS_GOLD, AI_ECONOMY_STOCKPILE}},
+        {_(de67),
+         0,
+         {AI_ECONOMY_ATTACK_MARGIN, AI_ECONOMY_ATTACK_GATHER, AI_ECONOMY_REPAIR_GIVEUP, AI_ECONOMY_POINTS_CHASE,
+          AI_ECONOMY_ECOSPHERES_EARLY, AI_ECONOMY_ECOSPHERE_RATIO}},
+        {_(e2f9),
+         1,
+         {AI_ECONOMY_BUILD_SPEED, AI_ECONOMY_FACTORY_DIVISOR, AI_ECONOMY_FACTORY_TURNS, AI_ECONOMY_FIRST_FACTORY,
+          AI_ECONOMY_FACTORY_SPARE, AI_ECONOMY_BUILDERS, AI_ECONOMY_SURVEYORS, AI_ECONOMY_SURVEY_COORDINATION,
+          AI_ECONOMY_SURVEY_FIRST}},
+        {_(e2fa),
+         1,
+         {AI_ECONOMY_DEFENSE_DEPTH, AI_ECONOMY_DEFENSE_ORDERS, AI_ECONOMY_EARLY_DEFENSE, AI_ECONOMY_ARTILLERY,
+          AI_ECONOMY_RADAR_COVER, AI_ECONOMY_MINE_COVER, AI_ECONOMY_ECOSPHERE_COVER, AI_ECONOMY_STEALTH_WATCH}}};
 }
 
-int32_t AiEconomy_GetPageValue(int32_t page, int32_t row) {
-    const int32_t value =
-        AiEconomy_Pages[std::clamp(page, 0, AI_ECONOMY_PAGE_COUNT - 1)][std::clamp(row, 0, AI_ECONOMY_PAGE_ROWS - 1)];
+bool AiEconomy_IsSwitch(int32_t value) {
+    const auto& info = AiEconomy_GetValueInfo(value);
 
-    return std::max(value, 0);
+    return info.minimum == 0 && info.maximum == 1;
 }
-
-const char* AiEconomy_GetPageName(int32_t page) { return page == 0 ? _(d8b4) : page == 1 ? _(d8b5) : _(de67); }

@@ -6976,7 +6976,7 @@
 					"ly": 225
 				},
 				"text": {
-					"en-US": "Opens the rules of the game, on eight pages: Victory (Eliminate at units, For turns, Human players too), Units and buildings (Repair units upgrade, Factories keep progress, Use spare mining), Builders (Supply busy builders, Bulldozer pile fix, Hit clearing bulldozers, Line builders wait, Pick up builders), Construction (Auto transfer, Auto transfer button, Constructor roads, Constructor platforms; Auto transfer does not work in network games), Combat (Turrets can abort attack, Turrets target buildings, Units target buildings, Building attack button; the last three do not work in network games), Automation (Auto bulldozers, Auto repair, Auto supply, Auto scouting, Coordinated surveyors and Surveyor coverage), Auto safety (Auto units avoid fire, Auto abandon action, Auto units attack history, Attack history turns) and Safety (Remove lost units, Safe AI turn save, Autosave backups). In a game it changes the game being played, from the main menu the rules new games start with. The rules of a campaign game, of a game saved before they existed, and all rules in a running network game cannot be changed: a network game plays by the rules the host chose in its Options (the Rules button there) before the game started, in a network game this dialog only shows them. While Original game (below) is checked all rows but those of the Safety page are dimmed and cannot be changed. The values are kept when you press Done there."
+					"en-US": "Opens the rules of the game, on five tabs: Game (how nearly dead teams are eliminated, repair units that upgrade, spare mining and what turrets and units on sentry fire at), Builders (material for builders, building lines, and what constructors can build), Auto units (which units can work by themselves, and how they keep out of enemy fire), Computers (the rules computer players use too, and their favorite unit) and Safety (saves, replays and bug reports). In a game it changes the game being played, from the main menu the rules new games start with. The rules of a campaign game, of a game saved before they existed, and all rules in a running network game cannot be changed: a network game plays by the rules the host chose in its Options (the Rules button there) before the game started, in a network game this dialog only shows them. While Original game (below) is checked all rows but those of the Safety tab are dimmed and cannot be changed. Defaults puts back the open tab only, Cancel drops the changes of all tabs, and Done keeps them."
 				}
 			},
 			"DISPLAYS_BUTTON": {
@@ -6987,7 +6987,7 @@
 					"ly": 225
 				},
 				"text": {
-					"en-US": "Opens the displays, everything that only changes what is drawn or written on the screen, on seven pages: Map markers (the marks on buildings and generators that are off, on debris, upgradable buildings and units and idle builders, and the grid lines), Status marks (ranges on grid lines, the badges, the auto work area, the follow line, the rally point line and the dashed lines of other builders while you pick a line or square for a builder), Enemies (the marks of units in enemy range, the marks of attacks on the minimap, enemy buildings and mines you saw before, and the danger where a unit stops), Storage marks (lost production, full storage and the storage bars), Panels and reports (unit info lines, upgrade cost hints, turn overview, the Economy report tab, the research details and the research default topic and Points and Turns buttons, and Remember buttons: the display buttons of the panel and the zoom stay as you left them), Messages and hints, and Warnings. A row that has a color has a small color button right of its arrows: click it and pick the color from the grid that opens next to the row. The arrows left of the first row switch the page. The values and colors are kept when you press Done there."
+					"en-US": "Opens the displays, everything that only changes what is drawn or written on the screen, on five tabs: Map (buildings that are off, stores, debris, the survey and the grid), Units (badges, idle and upgradeable units, paths and lines, unit menus and unit info), Enemies (units in range of enemies, attacks, and what you remember of enemies), Panels (the research screen, reports and other screens) and Messages (what the messages tell and which warnings come). Click a check box or its name to switch it. A row that has a color has a small color button at its end: click it and pick the color from the grid that opens next to the row. The mouse wheel, Page Up and Page Down also change the tab. Defaults puts back the values and Reset color the colors of the open tab only, Cancel drops the changes of all tabs, and Done keeps them."
 				}
 			},
 			"CONTROLS_BUTTON": {
@@ -6998,25 +6998,14 @@
 					"ly": 225
 				},
 				"text": {
-					"en-US": "Opens the controls: switches for the quick actions of the units (Fill and Empty, Repeat build, Square build button, Max Material button, connector transfer, start new buildings, default build speed checkboxes, the Follow button, the factory Rally button and the Path and Square buttons of the constructor series) and for the buttons of the panels (cycle buttons, Tasks button, Move units button, the mouse wheel in menus, and the Random map, Map editor and Loadouts buttons of the setup screens, and the Key list button and key), on two pages, and a third page, Moves, with Fast computer turns and Slow AI in your view (a computer unit that moves in your view makes the turn run at the normal speed) and where your queued moves and the scouts, surveyors, repair units, supply trucks and bulldozers on Auto each move at the start of the turn (as soon as it begins) or at the end of the turn (when you press End Turn). A switch that is off removes the feature from the game. The values are kept when you press Done there."
-				}
-			},
-			"KEYS_BUTTON": {
-				"coordinates": {
-					"ux": 297,
-					"uy": 240,
-					"lx": 397,
-					"ly": 270
-				},
-				"text": {
-					"en-US": "Opens the keys. The first page has the letter keys of Fill, Empty and Repeat build and the two keys you hold with a digit 1 to 9 to store and to select control groups (None switches a function off) and the key that opens the key list in a game (F9), the second page the keys that show the weapon and scan ranges of your units and of the enemy units you can see, and the key that shows or hides the survey display. Each range row has a small color button right of its key: click it and pick the color of those circles from the grid that opens next to the row. Click a key, then press the new one: Backspace sets none, Escape keeps the old key. For the displays Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on; letters, digits, arrows and other keys the game uses on the map cannot be chosen, and several displays can share a key. The keys are kept when you press Done there."
+					"en-US": "Opens the controls, on four tabs: Building (the build menus, laying lines, and cargo), Turns, moves (Fast and Watch, the Move and Tasks buttons, waypoints, and whether your units with a move left and the units on Auto go on at the start or at the end of the turn), Buttons, mouse (buttons of the screens, mouse wheel and map dragging) and Keys. A check box that is off removes the feature from the game. On the tab Keys click a key, then press the new one: Backspace sets none, Escape keeps the old key. The two group keys are held with a digit 1 to 9 to store and to select control groups. The range keys show the weapon and scan ranges of your units and of the enemy units you can see; the small color button right of the key picks the color of those circles. For the displays Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on; letters, digits, arrows and other keys the game uses on the map cannot be chosen, and several displays can share a key. Defaults puts back the open tab only, Cancel drops the changes of all tabs, and Done keeps them."
 				}
 			},
 			"AI_BUTTON": {
 				"coordinates": {
-					"ux": 407,
+					"ux": 352,
 					"uy": 240,
-					"lx": 507,
+					"lx": 452,
 					"ly": 270
 				},
 				"text": {
@@ -7055,7 +7044,7 @@
 					"ly": 225
 				},
 				"text": {
-					"en-US": "Opens the rules of the game, on eight pages: Victory (Eliminate at units, For turns, Human players too), Units and buildings (Repair units upgrade, Factories keep progress, Use spare mining), Builders (Supply busy builders, Bulldozer pile fix, Hit clearing bulldozers, Line builders wait, Pick up builders), Construction (Auto transfer, Auto transfer button, Constructor roads, Constructor platforms; Auto transfer does not work in network games), Combat (Turrets can abort attack, Turrets target buildings, Units target buildings, Building attack button; the last three do not work in network games), Automation (Auto bulldozers, Auto repair, Auto supply, Auto scouting, Coordinated surveyors and Surveyor coverage), Auto safety (Auto units avoid fire, Auto abandon action, Auto units attack history, Attack history turns) and Safety (Remove lost units, Safe AI turn save, Autosave backups). In a game it changes the game being played, from the main menu the rules new games start with. The rules of a campaign game, of a game saved before they existed, and all rules in a running network game cannot be changed: a network game plays by the rules the host chose in its Options (the Rules button there) before the game started, in a network game this dialog only shows them. While Original game (below) is checked all rows but those of the Safety page are dimmed and cannot be changed. The values are kept when you press Done there."
+					"en-US": "Opens the rules of the game, on five tabs: Game (how nearly dead teams are eliminated, repair units that upgrade, spare mining and what turrets and units on sentry fire at), Builders (material for builders, building lines, and what constructors can build), Auto units (which units can work by themselves, and how they keep out of enemy fire), Computers (the rules computer players use too, and their favorite unit) and Safety (saves, replays and bug reports). In a game it changes the game being played, from the main menu the rules new games start with. The rules of a campaign game, of a game saved before they existed, and all rules in a running network game cannot be changed: a network game plays by the rules the host chose in its Options (the Rules button there) before the game started, in a network game this dialog only shows them. While Original game (below) is checked all rows but those of the Safety tab are dimmed and cannot be changed. Defaults puts back the open tab only, Cancel drops the changes of all tabs, and Done keeps them."
 				}
 			},
 			"DISPLAYS_BUTTON": {
@@ -7066,7 +7055,7 @@
 					"ly": 225
 				},
 				"text": {
-					"en-US": "Opens the displays, everything that only changes what is drawn or written on the screen, on seven pages: Map markers (the marks on buildings and generators that are off, on debris, upgradable buildings and units and idle builders, and the grid lines), Status marks (ranges on grid lines, the badges, the auto work area, the follow line, the rally point line and the dashed lines of other builders while you pick a line or square for a builder), Enemies (the marks of units in enemy range, the marks of attacks on the minimap, enemy buildings and mines you saw before, and the danger where a unit stops), Storage marks (lost production, full storage and the storage bars), Panels and reports (unit info lines, upgrade cost hints, turn overview, the Economy report tab, the research details and the research default topic and Points and Turns buttons, and Remember buttons: the display buttons of the panel and the zoom stay as you left them), Messages and hints, and Warnings. A row that has a color has a small color button right of its arrows: click it and pick the color from the grid that opens next to the row. The arrows left of the first row switch the page. The values and colors are kept when you press Done there."
+					"en-US": "Opens the displays, everything that only changes what is drawn or written on the screen, on five tabs: Map (buildings that are off, stores, debris, the survey and the grid), Units (badges, idle and upgradeable units, paths and lines, unit menus and unit info), Enemies (units in range of enemies, attacks, and what you remember of enemies), Panels (the research screen, reports and other screens) and Messages (what the messages tell and which warnings come). Click a check box or its name to switch it. A row that has a color has a small color button at its end: click it and pick the color from the grid that opens next to the row. The mouse wheel, Page Up and Page Down also change the tab. Defaults puts back the values and Reset color the colors of the open tab only, Cancel drops the changes of all tabs, and Done keeps them."
 				}
 			},
 			"CONTROLS_BUTTON": {
@@ -7077,36 +7066,25 @@
 					"ly": 225
 				},
 				"text": {
-					"en-US": "Opens the controls: switches for the quick actions of the units (Fill and Empty, Repeat build, Square build button, Max Material button, connector transfer, start new buildings, default build speed checkboxes, the Follow button, the factory Rally button and the Path and Square buttons of the constructor series) and for the buttons of the panels (cycle buttons, Tasks button, Move units button, the mouse wheel in menus, and the Random map, Map editor and Loadouts buttons of the setup screens, and the Key list button and key), on two pages, and a third page, Moves, with Fast computer turns and Slow AI in your view (a computer unit that moves in your view makes the turn run at the normal speed) and where your queued moves and the scouts, surveyors, repair units, supply trucks and bulldozers on Auto each move at the start of the turn (as soon as it begins) or at the end of the turn (when you press End Turn). A switch that is off removes the feature from the game. The values are kept when you press Done there."
-				}
-			},
-			"KEYS_BUTTON": {
-				"coordinates": {
-					"ux": 242,
-					"uy": 240,
-					"lx": 342,
-					"ly": 270
-				},
-				"text": {
-					"en-US": "Opens the keys. The first page has the letter keys of Fill, Empty and Repeat build and the two keys you hold with a digit 1 to 9 to store and to select control groups (None switches a function off) and the key that opens the key list in a game (F9), the second page the keys that show the weapon and scan ranges of your units and of the enemy units you can see, and the key that shows or hides the survey display. Each range row has a small color button right of its key: click it and pick the color of those circles from the grid that opens next to the row. Click a key, then press the new one: Backspace sets none, Escape keeps the old key. For the displays Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on; letters, digits, arrows and other keys the game uses on the map cannot be chosen, and several displays can share a key. The keys are kept when you press Done there."
+					"en-US": "Opens the controls, on four tabs: Building (the build menus, laying lines, and cargo), Turns, moves (Fast and Watch, the Move and Tasks buttons, waypoints, and whether your units with a move left and the units on Auto go on at the start or at the end of the turn), Buttons, mouse (buttons of the screens, mouse wheel and map dragging) and Keys. A check box that is off removes the feature from the game. On the tab Keys click a key, then press the new one: Backspace sets none, Escape keeps the old key. The two group keys are held with a digit 1 to 9 to store and to select control groups. The range keys show the weapon and scan ranges of your units and of the enemy units you can see; the small color button right of the key picks the color of those circles. For the displays Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on; letters, digits, arrows and other keys the game uses on the map cannot be chosen, and several displays can share a key. Defaults puts back the open tab only, Cancel drops the changes of all tabs, and Done keeps them."
 				}
 			},
 			"KEY_LIST_BUTTON": {
 				"coordinates": {
-					"ux": 352,
+					"ux": 297,
 					"uy": 240,
-					"lx": 452,
+					"lx": 397,
 					"ly": 270
 				},
 				"text": {
-					"en-US": "Opens the key list: every key of the game with its current key, in the groups Map, Game, Units and Displays. The fixed keys of the original game are listed with the keys you set under Keys (Fill, Empty, Repeat build, the group keys, the range and survey keys, the bug report and key list keys). Scroll it with the mouse wheel, the arrows or the arrow buttons. In a game the same list opens with the key list key (F9 by default). The switch Key list in Controls removes this button and the key."
+					"en-US": "Opens the key list: every key of the game with its current key, in the groups Map, Game, Units and Displays. The fixed keys of the original game are listed with the keys you set in Controls, tab Keys (Fill, Empty, Repeat build, the group keys, the range and survey keys, the bug report and key list keys). Scroll it with the mouse wheel, the arrows or the arrow buttons. In a game the same list opens with the key list key (F9 by default). The switch Key list in Controls removes this button and the key."
 				}
 			},
 			"AI_BUTTON": {
 				"coordinates": {
-					"ux": 462,
+					"ux": 407,
 					"uy": 240,
-					"lx": 562,
+					"lx": 507,
 					"ly": 270
 				},
 				"text": {
@@ -7383,7 +7361,7 @@
 					"ly": 357
 				},
 				"text": {
-					"en-US": "Check this box to make the chosen speed the one this menu starts with. Factories share this choice, constructors and engineers have their own. Uncheck it to start with the speed used last. The Controls dialog can switch the box off (Unit actions: Default build speed)."
+					"en-US": "Check this box to make the chosen speed the one this menu starts with. Factories share this choice, constructors and engineers have their own. Uncheck it to start with the speed used last. The Controls dialog can switch the box off (tab Building: Default build speed)."
 				}
 			},
 
@@ -7635,7 +7613,7 @@
 					"ly": 325
 				},
 				"text": {
-					"en-US": "Check this box to make the chosen speed the one this menu starts with. Constructors and engineers share this choice, factories have their own. Uncheck it to start with the speed used last. The Controls dialog can switch the box off (Unit actions: Default build speed)."
+					"en-US": "Check this box to make the chosen speed the one this menu starts with. Constructors and engineers share this choice, factories have their own. Uncheck it to start with the speed used last. The Controls dialog can switch the box off (tab Building: Default build speed)."
 				}
 			},
 			"EXACT_COST_CHECK": {
@@ -7646,7 +7624,7 @@
 					"ly": 306
 				},
 				"text": {
-					"en-US": "With this box checked a builder next to a complex loads the material for the cost of the chosen speed when the build starts, or gives back what it holds beyond the cost. The speeds that this material pays for can be chosen as well. The box is dimmed when nothing can be loaded or given back. The Controls dialog can switch it off (Unit actions: Exact cost transfer)."
+					"en-US": "With this box checked a builder next to a complex loads the material for the cost of the chosen speed when the build starts, or gives back what it holds beyond the cost. The speeds that this material pays for can be chosen as well. The box is dimmed when nothing can be loaded or given back. The Controls dialog can switch it off (tab Building: Exact cost transfer)."
 				}
 			},
 
@@ -8521,7 +8499,7 @@
 					"ly": 472
 				},
 				"text": {
-					"en-US": "The Rules button sets the rules of the game. Elimination removes a nearly dead team: a team that has no buildings and no constructors or engineers, and has at most the chosen number of units (turrets count as units, roads, connectors and platforms do not count), for the chosen number of turns in a row is eliminated. Computer players are always eliminated this way, human players only when Human players too is Yes. Repair units upgrade lets repair units upgrade the units next to them for the material a depot takes. Supply builders at work lets constructors and engineers that are building trade material, keeping what they need to finish. Bulldozer pile fix makes a bulldozer clearing large debris collect only the squares of that pile. Hit units on large sites lets units attack a bulldozer clearing large debris or a constructor on a 2x2 building site on any square of the site, not only on its corner square. Line builders wait lets an engineer building a line (Path build) wait for an engineer building a line in front of it to move on, instead of stopping its line. Pick up builders lets an air transport, or a sea transport next to the building, pick up a constructor or engineer that waits in the building it finished. Auto transfer lets an engineer or constructor that runs short of material for the next item take it from the storage next to it (Auto transfer button gives each builder an Auto button for this). Constructor roads and Constructor platforms let a constructor build roads and platforms in blocks of 2x2 squares that cost four times one square. Turrets can abort attack gives a turret that is attacking a Stop button. Turrets target buildings and Units target buildings make turrets and mobile units on sentry shoot the enemy buildings in their range at the end of your turn, the most dangerous first (Building attack button gives such units a BLD ATK button, only the units that have it pressed shoot buildings). Auto bulldozers gives bulldozers an Auto button: they clear the debris you can see and bring the material to a complex on their own. Auto scouting gives scouts, AWACs and fast boats an Auto button: they explore on their own, to the parts of the map your team has not seen for the longest time. Remove lost units cleans up, when a game is loaded, map entries of units that no longer exist (such as a surveyor with no hits left). Safe AI turn save makes a save asked for while the computer players or units are busy wait until your next turn starts (or the units stop), and lets a loaded game continue with the same random numbers. In a network game the rules are the ones the host chose before the game started (Rules button of the Options of the host), they are sent to all players and cannot be changed while the game is played; except Safe AI turn save, the rules are off in campaign games. Games keep these values in their save files, and the Rules button of the in-game Preferences can change them during a game."
+					"en-US": "The Rules button sets the rules of the game. Elimination removes a nearly dead team: a team that has no buildings and no constructors or engineers, and has at most the chosen number of units (turrets count as units, roads, connectors and platforms do not count), for the chosen number of turns in a row is eliminated. Computer players are always eliminated this way, human players only when Human players too is checked. Repair units upgrade lets repair units upgrade the units next to them for the material a depot takes. Supply builders at work lets constructors and engineers that are building trade material, keeping what they need to finish. Bulldozer pile fix makes a bulldozer clearing large debris collect only the squares of that pile. Hit units on large sites lets units attack a bulldozer clearing large debris or a constructor on a 2x2 building site on any square of the site, not only on its corner square. Line builders wait lets an engineer building a line (Path build) wait for an engineer building a line in front of it to move on, instead of stopping its line. Pick up builders lets an air transport, or a sea transport next to the building, pick up a constructor or engineer that waits in the building it finished. Auto transfer lets an engineer or constructor that runs short of material for the next item take it from the storage next to it (Auto transfer button gives each builder an Auto button for this). Constructor roads and Constructor platforms let a constructor build roads and platforms in blocks of 2x2 squares that cost four times one square. Turrets can abort attack gives a turret that is attacking a Stop button. Turrets target buildings and Units target buildings make turrets and mobile units on sentry shoot the enemy buildings in their range at the end of your turn, the most dangerous first (Building attack button gives such units a BLD ATK button, only the units that have it pressed shoot buildings). Auto bulldozers gives bulldozers an Auto button: they clear the debris you can see and bring the material to a complex on their own. Auto scouting gives scouts, AWACs and fast boats an Auto button: they explore on their own, to the parts of the map your team has not seen for the longest time. Remove lost units cleans up, when a game is loaded, map entries of units that no longer exist (such as a surveyor with no hits left). Safe AI turn save makes a save asked for while the computer players or units are busy wait until your next turn starts (or the units stop), and lets a loaded game continue with the same random numbers. In a network game the rules are the ones the host chose before the game started (Rules button of the Options of the host), they are sent to all players and cannot be changed while the game is played; except Safe AI turn save, the rules are off in campaign games. Games keep these values in their save files, and the Rules button of the in-game Preferences can change them during a game."
 				}
 			},
 			"PLAY_MODE": {
@@ -9276,7 +9254,7 @@
 					"ly": 368
 				},
 				"text": {
-					"en-US": "For the topic under the mouse: the points spent on it so far (the finished levels and the progress in the current one) and the points still to go to the next level. A point is one turn of one research center. The number of turns at the right of a row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
+					"en-US": "For the topic under the mouse: the points spent on it so far (the finished levels and the progress in the current one) and the points still to go to the next level. A point is one turn of one research center. The number of turns at the right of a row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (tab Panels: Research details)."
 				}
 			},
 			"POINTS_BUTTON": {
@@ -12763,7 +12741,7 @@
 					"ly": 26
 				},
 				"text": {
-					"en-US": "This is the Game Replays screen. It lists the replays that games write while Save a replay is on (Rules, page Safety), the newest first. They are the files in the folder game_records of the game folder; each has a save of every 10th turn with it, and the map if it did not come with the game."
+					"en-US": "This is the Game Replays screen. It lists the replays that games write while Save a replay is on (Rules, tab Safety), the newest first. They are the files in the folder game_records of the game folder; each has a save of every 10th turn with it, and the map if it did not come with the game."
 				}
 			},
 			"LIST": {

@@ -111,6 +111,8 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/researchcost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskorder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/unitmenulayout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/settingslayout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/settingspages.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/researchbalance.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/displaymemory.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/keylistmenu.cpp
