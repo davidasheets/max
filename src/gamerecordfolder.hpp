@@ -129,6 +129,35 @@ enum GameRecordUnitKind : int32_t {
  */
 [[nodiscard]] bool GameRecordFolder_ReadSave(const std::filesystem::path& path, int64_t place, std::string& save);
 
+/* The part of a record that belongs to a save made in one of its turns: what comes after it is given up when the game
+ * is played on from there.
+ */
+struct GameRecordCut {
+    /* bytes of the record and of its saves that stay */
+    uint64_t size{0};
+    uint64_t saves_size{0};
+    /* the last turn that is given up, -1 when none is: the end of a game that was only left does not count */
+    int32_t last_lost_turn{-1};
+};
+
+/* Finds the end of the record \p path as it was at the start of \p turn.
+ *
+ * \param size The size of the record when the game was saved, 0 when unknown. It finds the right place when
+ * the turn was played several times. A value that does not fit is not used.
+ *
+ * \return false when the record cannot be read or begins later
+ */
+[[nodiscard]] bool GameRecordFolder_FindCut(const std::filesystem::path& path, int32_t turn, uint64_t size,
+                                            GameRecordCut& cut);
+
+/* Takes what comes after \p cut away from the record \p path and its saves. */
+[[nodiscard]] bool GameRecordFolder_Cut(const std::filesystem::path& path, const GameRecordCut& cut,
+                                        std::string& error);
+
+/* Makes the record \p target, which must not exist, from the part of \p path before \p cut. */
+[[nodiscard]] bool GameRecordFolder_Copy(const std::filesystem::path& path, const GameRecordCut& cut,
+                                         const std::filesystem::path& target, std::string& error);
+
 /* Deletes the record \p path with its saves and its diary. Only a record right in \p base is deleted.
  *
  * \return true when it is gone, else false with \p error set.

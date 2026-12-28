@@ -44,6 +44,7 @@
 #include "mouseevent.hpp"
 #include "mousewheel.hpp"
 #include "randomizer.hpp"
+#include "recordchoicemenu.hpp"
 #include "remote.hpp"
 #include "resource_manager.hpp"
 #include "savequeue.hpp"
@@ -598,6 +599,11 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                                 break;
                             }
 
+                            /* cancelled: the menu stays open */
+                            if (!RecordChoiceMenu_AskForSave(save_file_info)) {
+                                break;
+                            }
+
                             result = SaveLoadMenu_SelectSaveFile(save_file_info, save_slot);
                         }
 
@@ -611,7 +617,8 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                     if (buttons[7]) {
                         struct SaveFileInfo save_file_info;
 
-                        if (AutosaveMenu_Menu(mission_category, save_file_info)) {
+                        if (AutosaveMenu_Menu(mission_category, save_file_info) &&
+                            RecordChoiceMenu_AskForSave(save_file_info)) {
                             result = SaveLoadMenu_SelectSaveFile(save_file_info, SaveLoadMenu_AutosaveSlot);
                             exit_loop = true;
                         }
@@ -647,7 +654,8 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                             is_loading = GameRecordMenu_Menu(save_file_info);
 
                         } else {
-                            is_loading = BugReportMenu_Menu(save_file_info);
+                            is_loading =
+                                BugReportMenu_Menu(save_file_info) && RecordChoiceMenu_AskForSave(save_file_info);
                         }
 
                         if (is_loading) {

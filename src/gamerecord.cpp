@@ -29,6 +29,8 @@
 #include <fstream>
 #include <map>
 #include <nlohmann/json.hpp>
+#include <optional>
+#include <utility>
 
 #include "ai_version.hpp"
 #include "aidifficulty.hpp"
@@ -105,6 +107,17 @@ int32_t GameRecord_Ticks{0};
 /* the packed save of the beginning of this turn, written with the line of the turn; empty for none */
 std::string GameRecord_Save;
 int32_t GameRecord_SaveTurn{-1};
+/* what the player chose for the save that is loaded next */
+struct GameRecordPlan {
+    std::filesystem::path save;
+    std::filesystem::path record;
+    GameRecordCut cut;
+    GameRecordChoice choice;
+};
+
+std::optional<GameRecordPlan> GameRecord_Plan;
+/* the choice for this game until the first turn ends and the files are changed; GameRecord_Name is still the old one */
+std::optional<GameRecordPlan> GameRecord_Pending;
 /* the file of a map that did not come with the game, until it is written with the first line; empty for none */
 std::filesystem::path GameRecord_MapPath;
 
@@ -140,16 +153,29 @@ void GameRecord_Forget() {
     return (ResourceManager_FilePathGamePref / "game_records" / GameRecord_Name).lexically_normal();
 }
 
+[[nodiscard]] std::filesystem::path GameRecord_GetFolder() {
+    return (ResourceManager_FilePathGamePref / "game_records").lexically_normal();
+}
+
+/* a name that no record has */
 [[nodiscard]] std::string GameRecord_CreateName() {
     SDL_Time now{0};
     SDL_DateTime date{};
+    std::string base = "game";
 
-    if (!SDL_GetCurrentTime(&now) || !SDL_TimeToDateTime(now, &date, true)) {
-        return "game.maxrec";
+    if (SDL_GetCurrentTime(&now) && SDL_TimeToDateTime(now, &date, true)) {
+        base = std::format("{:04}-{:02}-{:02}_{:02}{:02}{:02}", date.year, date.month, date.day, date.hour, date.minute,
+                           date.second);
     }
 
-    return std::format("{:04}-{:02}-{:02}_{:02}{:02}{:02}.maxrec", date.year, date.month, date.day, date.hour,
-                       date.minute, date.second);
+    std::string result = base + ".maxrec";
+    std::error_code error;
+
+    for (int32_t i = 2; std::filesystem::exists(GameRecord_GetFolder() / result, error); ++i) {
+        result = std::format("{}_{}.maxrec", base, i);
+    }
+
+    return result;
 }
 
 /* the enemy teams that see the unit; a network game does not tell the player who sees the own units */
@@ -677,8 +703,41 @@ void GameRecord_WriteMap() {
     return result;
 }
 
+/* Does with the files what the player chose when the game was loaded. When that fails the old record stays as it is. */
+void GameRecord_CarryOutChoice() {
+    if (!GameRecord_Pending) {
+        return;
+    }
+
+    const GameRecordPlan plan = *std::exchange(GameRecord_Pending, std::nullopt);
+    std::string error;
+
+    if (plan.choice == GAME_RECORD_CHOICE_COPY) {
+        const std::string name = GameRecord_CreateName();
+
+        if (GameRecordFolder_Copy(plan.record, plan.cut, GameRecord_GetFolder() / name, error)) {
+            GameRecord_Name = name;
+
+        } else {
+            /* not into the old record: a new one, which begins now */
+            GameRecord_Name.clear();
+            GameRecord_Begin();
+        }
+
+    } else {
+        /* a record that could not be cut goes on all the same, its readers leave out the turns that were given up */
+        (void)GameRecordFolder_Cut(plan.record, plan.cut, error);
+    }
+
+    if (!error.empty()) {
+        SDL_Log("The game record: %s", error.c_str());
+    }
+}
+
 void GameRecord_WriteTurn(const char* kind, int32_t turn, const TurnRecordResult* result = nullptr) {
     std::error_code error;
+
+    GameRecord_CarryOutChoice();
 
     /* the record was deleted while the game goes on: a new one, a file without its beginning is of no use */
     if ((GameRecord_FirstLine.empty() || GameRecord_FirstLine.starts_with("{\"load\"")) &&
@@ -729,6 +788,7 @@ void GameRecord_Init() {
     GameRecord_Forget();
 
     GameRecord_Name.clear();
+    GameRecord_Pending.reset();
     GameRecord_FinishedPath.clear();
     GameRecord_IsPlaying = false;
     GameRecord_SaveTurn = -1;
@@ -793,7 +853,10 @@ void GameRecord_TurnStart(bool is_loaded) {
     /* the record begins with this turn, a save makes it possible to play from there */
     const bool is_first = GameRecord_FirstLine.starts_with("{\"maxrec\"");
 
-    if (!is_first && (is_loaded || GameManager_TurnCounter % GameRecord_SaveInterval != 0)) {
+    /* what is given up can have the save of this turn */
+    const bool is_new_branch = is_loaded && GameRecord_Pending;
+
+    if (!is_first && !is_new_branch && (is_loaded || GameManager_TurnCounter % GameRecord_SaveInterval != 0)) {
         return;
     }
 
@@ -919,13 +982,50 @@ void GameRecord_AddUpgrade(uint16_t team, int32_t unit_type, UnitValues& before,
 }
 
 std::filesystem::path GameRecord_GetRestartPath() {
-    return (ResourceManager_FilePathGamePref / "game_records" / "restart.dta").lexically_normal();
+    return GameRecord_GetFolder() / "restart.dta";
 }
 
+bool GameRecord_FindRecord(const std::string& state, int32_t turn, std::filesystem::path& record,
+                           GameRecordCut& cut) {
+    const json data = json::parse(state, nullptr, false);
+
+    if (!data.is_object() || !data.contains("on") || !data["on"].is_number_integer() || data["on"] == 0 ||
+        !data.contains("name") || !data["name"].is_string()) {
+        return false;
+    }
+
+    /* only the name of a file, whatever the save says */
+    const auto name = std::filesystem::path(data["name"].get<std::string>()).filename();
+    const uint64_t size = data.contains("size") && data["size"].is_number_unsigned() ? data["size"].get<uint64_t>() : 0;
+
+    record = GameRecord_GetFolder() / name;
+
+    return name.extension() == GameRecordFolder_Extension && GameRecordFolder_FindCut(record, turn, size, cut);
+}
+
+void GameRecord_SetChoice(const std::filesystem::path& save, const std::filesystem::path& record,
+                          const GameRecordCut& cut, GameRecordChoice choice) {
+    GameRecord_Plan = GameRecordPlan{save, record, cut, choice};
+}
+
+void GameRecord_ClearChoice() { GameRecord_Plan.reset(); }
+
 void GameRecord_LoadedFrom(const std::filesystem::path& path) {
+    const std::optional<GameRecordPlan> plan = std::exchange(GameRecord_Plan, std::nullopt);
     std::error_code error;
 
-    if (std::filesystem::equivalent(path, GameRecord_GetRestartPath(), error)) {
+    if (plan && std::filesystem::equivalent(path, plan->save, error)) {
+        GameRecord_On = plan->choice != GAME_RECORD_CHOICE_OFF;
+
+        if (GameRecord_On) {
+            GameRecord_Name = plan->record.filename().string();
+            GameRecord_Pending = plan;
+
+        } else {
+            GameRecord_Name.clear();
+        }
+
+    } else if (std::filesystem::equivalent(path, GameRecord_GetRestartPath(), error)) {
         GameRecord_Name.clear();
     }
 }
@@ -934,10 +1034,23 @@ std::string GameRecord_SaveState() {
     json data;
 
     data["on"] = GameRecord_On ? 1 : 0;
-    /* a record without a turn has no file yet, a load begins it again */
-    const bool has_file = GameRecord_FirstLine.empty() || GameRecord_FirstLine.starts_with("{\"load\"");
+    /* a record without a turn has no file yet; when it never gets one, a load begins a new record */
+    data["name"] = GameRecord_Name;
 
-    data["name"] = has_file ? GameRecord_Name : "";
+    /* where the record goes on when this save is loaded, 0 for its beginning */
+    uint64_t size = 0;
+
+    if (GameRecord_Pending) {
+        size = GameRecord_Pending->cut.size;
+
+    } else if (!GameRecord_Name.empty() && !GameRecord_FirstLine.starts_with("{\"maxrec\"")) {
+        std::error_code error;
+        const uintmax_t file_size = std::filesystem::file_size(GameRecord_GetPath(), error);
+
+        size = error ? 0 : file_size;
+    }
+
+    data["size"] = size;
 
     return data.dump();
 }

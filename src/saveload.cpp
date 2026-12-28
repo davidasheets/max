@@ -21,7 +21,10 @@
 
 #include "saveload.hpp"
 
+#include <cstring>
 #include <format>
+#include <fstream>
+#include <iterator>
 #include <nlohmann/json.hpp>
 #include <stdexcept>
 
@@ -550,6 +553,35 @@ bool SaveLoad_IsFileDamaged(const std::filesystem::path& filepath) {
     SmartFileReader file;
 
     return file.Open(filepath.string()) && file.GetChecksum() == SmartFileChecksum::BAD;
+}
+
+std::string SaveLoad_GetGameRecordState(const std::filesystem::path& filepath) {
+    std::ifstream file(filepath, std::ios::binary);
+    const std::string data{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    std::string mark(2 * sizeof(uint32_t), '\0');
+
+    std::memcpy(mark.data(), &SmartFile_ExtensionsMagic, sizeof(uint32_t));
+    std::memcpy(mark.data() + sizeof(uint32_t), &SmartFile_ExtensionsVersion, sizeof(uint32_t));
+
+    /* the block is the last one of the file, before the checksum */
+    const size_t place = data.rfind(mark);
+    uint32_t length{0};
+
+    if (place == std::string::npos || data.size() - place < mark.size() + sizeof(length)) {
+        return "";
+    }
+
+    const size_t begin = place + mark.size() + sizeof(length);
+
+    std::memcpy(&length, data.data() + begin - sizeof(length), sizeof(length));
+
+    if (length > data.size() - begin) {
+        return "";
+    }
+
+    const auto extensions = nlohmann::json::parse(data.data() + begin, data.data() + begin + length, nullptr, false);
+
+    return extensions.is_object() && extensions.contains("game_record") ? extensions["game_record"].dump() : "";
 }
 
 bool SaveLoad_WasLastLoadDamaged() { return SaveLoad_LastLoadDamaged; }

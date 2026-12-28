@@ -2449,8 +2449,21 @@ The switch belongs to the game, so each game can be recorded or not:
   the record starts with the state of that turn; switched off, the turns until you switch it on again are missing.
 - A save keeps the switch of its game. A game saved before this existed takes the setting.
 
-A game that is loaded goes on in the same file. If you load an earlier turn, the turns you gave up stay in the file, and
-the reader leaves them out. The files hold what all teams do, also what you could not see in the game, so look at the
+A game that is loaded goes on in the same file. When you load a save from a turn that the record has already gone past,
+the game asks what should happen to the record (the replay):
+
+- **Overwrite the replay:** the record goes on from the turn of the save, its later turns are lost.
+- **Create a new replay:** the turns before the save are copied to a new record, which goes on from there. The old one
+  stays as it is. This is what is marked at first.
+- **Turn off the replay:** the game is not recorded any more, the old record stays as it is. Record the game (Rules in the
+  Preferences) switches it on again, with a new record.
+- **Cancel:** the game is not loaded.
+
+The files change when the first turn after the load ends, so a look into an old save loses nothing. There is no question
+when no finished turn would be lost, in network games, and when the game is not recorded or its record is gone. A record
+that was loaded into with an older version can hold turns that were given up; the reader leaves them out.
+
+The files hold what all teams do, also what you could not see in the game, so look at the
 record of a running game only if you want to know. In a network game only your own team is recorded, without
 the deposits of the map and without saves.
 
@@ -2496,8 +2509,9 @@ or the record.
   Game Records screen deletes it too.
 - **Restart** (when the replay was opened from the Game Records screen) plays the game on from a turn of the record. The
   start of the first and of every 10th turn is saved with the record; white marks at the lower edge of the slider show
-  these turns, and the button takes the last one up to the turn shown, after a question. The game loads like a saved
-  game and gets a record of its own, the record you came from keeps all its turns. A map that is not
+  these turns, and the button takes the last one up to the turn shown. The game loads like a saved game, and you choose
+  what happens to the record as for a save of an earlier turn (see Game records): overwrite it from there, go on in a new
+  one that has the turns before, or record no more. A map that is not
   installed, but kept with the record, is added to your `maps` folder; the question says so, and a map of yours with the
   same file name stays as it is. Without either the game cannot be restarted. In a running game Restart leaves that game
   like loading a save does, so save it first. Records of network games have no saves, so there is no Restart.

@@ -26,6 +26,8 @@
 #include <filesystem>
 #include <string>
 
+#include "gamerecordfolder.hpp"
+
 class UnitInfo;
 class UnitValues;
 
@@ -37,8 +39,9 @@ class UnitValues;
  *
  * Whether a game is recorded belongs to the game ("Record the game" in the Rules dialog): a new game takes it from the
  * setting game_record, it can be changed while the game is played, and the save file keeps it, with the name of the
- * record. A game that is loaded goes on in the same file with a line "load", so an attempt that was given up stays
- * there. In a network game only the player's own team is recorded.
+ * record. A game that is loaded goes on in the same file with a line "load". When the record has later turns than the
+ * save, the player chooses what becomes of them (recordchoicemenu.hpp). In a network game only the player's own team is
+ * recorded.
  */
 
 [[nodiscard]] bool GameRecord_IsOn();
@@ -88,8 +91,29 @@ void GameRecord_AddUpgrade(uint16_t team, int32_t unit_type, UnitValues& before,
 
 /* The save of a record that the player plays on from (replaymenu.hpp) is unpacked to this file. */
 [[nodiscard]] std::filesystem::path GameRecord_GetRestartPath();
-/* A game was loaded from \p path. One that was restarted from a record gets a record of its own, the other one keeps
- * all its turns.
+/* what becomes of a record with later turns than the save that is loaded */
+enum GameRecordChoice : int32_t {
+    /* the record goes on from the save, the later turns are lost */
+    GAME_RECORD_CHOICE_OVERWRITE,
+    /* the turns before the save are copied to a new record, the old one stays as it is */
+    GAME_RECORD_CHOICE_COPY,
+    /* the game is not recorded any more, the old record stays as it is */
+    GAME_RECORD_CHOICE_OFF,
+};
+
+/* Looks for the record that a save of \p turn goes on in: \p state is what GameRecord_SaveState() put into it.
+ *
+ * \return false when the game is not recorded, or its record is not on this computer or does not reach the turn
+ */
+[[nodiscard]] bool GameRecord_FindRecord(const std::string& state, int32_t turn, std::filesystem::path& record,
+                                         GameRecordCut& cut);
+/* The player has chosen for the save \p save, which is loaded next. The files change with the first turn that ends. */
+void GameRecord_SetChoice(const std::filesystem::path& save, const std::filesystem::path& record,
+                          const GameRecordCut& cut, GameRecordChoice choice);
+/* there was nothing to choose, or the player loads no game */
+void GameRecord_ClearChoice();
+/* A game was loaded from \p path: what the player has chosen for it holds. Without a choice a game that was restarted
+ * from a record gets a record of its own.
  */
 void GameRecord_LoadedFrom(const std::filesystem::path& path);
 

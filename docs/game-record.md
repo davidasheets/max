@@ -24,7 +24,9 @@ Test games of the computer players make a record when the spec has `"record": tr
 the results as `ID.maxrec`. With `"record_saves": true` as well the saves are kept in `ID.maxsaves`.
 
 **Playing on from a turn of a game:** in the game, Restart in the replay of the Game Records screen loads the last save
-up to the turn shown (it is unpacked to `game_records/restart.dta`), and the restarted game writes a record of its own.
+up to the turn shown (it is unpacked to `game_records/restart.dta`), and the player chooses what happens to the record:
+it is overwritten from that turn on, or the turns before are copied to a new record, or the game is not recorded any
+more. Loading a save from a turn that the record has gone past asks the same.
 With the tool, `saves --turn 60 --out save9.dta` makes a normal save of the start of turn 60. In
 the game folder under the name of a free slot (`save9.dta`) it shows in the Load screen; in the `load` of a test game
 the computer players take over all teams, to see what they make of the same position.

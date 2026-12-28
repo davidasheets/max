@@ -48,6 +48,7 @@
 #include "menu.hpp"
 #include "mouse.h"
 #include "mousewheel.hpp"
+#include "recordchoicemenu.hpp"
 #include "resource_manager.hpp"
 #include "text.h"
 #include "text.hpp"
@@ -1179,23 +1180,22 @@ bool ReplayMenu::Restart(SaveFileInfo& save_file_info) {
         return false;
     }
 
-    snprintf(text, sizeof(text), _(df9f), turn);
-
-    std::string question = text;
+    std::string note;
 
     if (has_map) {
         snprintf(text, sizeof(text), _(dfa0), summary.map.c_str());
 
-        question += std::string(" ") + text;
+        note = std::string(" ") + text;
     }
 
-    if (!OKCancelMenu_Menu(question.c_str())) {
+    const std::filesystem::path path = GameRecord_GetRestartPath();
+
+    if (!RecordChoiceMenu_AskForRestart(path, summary.path, turn, note)) {
         RestoreScreen();
 
         return false;
     }
 
-    const std::filesystem::path path = GameRecord_GetRestartPath();
     std::string save;
     std::string error;
     SaveFileInfo info;

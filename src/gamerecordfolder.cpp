@@ -320,6 +320,185 @@ bool GameRecordFolder_ReadSave(const std::filesystem::path& path, int64_t place,
     return Gzip_Unpack(data, 0, save);
 }
 
+bool GameRecordFolder_FindCut(const std::filesystem::path& path, int32_t turn, uint64_t size, GameRecordCut& cut) {
+    struct Line {
+        uint64_t end;
+        std::string kind;
+        int32_t turn;
+        int64_t save;
+        bool is_over;
+    };
+
+    std::ifstream file(path, std::ios::binary);
+    std::string text;
+    std::vector<Line> lines;
+
+    if (turn < 0 || !std::getline(file, text) || !text.starts_with("{\"maxrec\"")) {
+        return false;
+    }
+
+    uint64_t end = text.size() + 1;
+
+    while (std::getline(file, text)) {
+        Line line{end + text.size() + 1, "", 0, -1, false};
+
+        /* the last line can be cut short by a crash */
+        if (file.eof()) {
+            break;
+        }
+
+        end = line.end;
+
+        if (!TurnRecord_ReadKind(text, line.kind, line.turn)) {
+            continue;
+        }
+
+        /* most lines have neither */
+        if (text.find("\"save\":") != std::string::npos || text.find("\"over\":") != std::string::npos) {
+            const json data = json::parse(text, nullptr, false);
+
+            if (data.is_object()) {
+                line.save = data.contains("save") ? GameRecordFolder_GetNumber(data, "save") : -1;
+                line.is_over = data.contains("over");
+            }
+        }
+
+        lines.push_back(std::move(line));
+    }
+
+    /* the first line that is given up */
+    size_t first = 0;
+
+    if (size > 0) {
+        for (size_t i = 0; i < lines.size(); ++i) {
+            /* the turn of the save had not ended */
+            if (lines[i].end == size && lines[i].turn <= turn - (lines[i].kind == "t" ? 1 : 0)) {
+                first = i + 1;
+            }
+        }
+    }
+
+    /* the end of the turn before, the last one when it was played several times */
+    for (size_t i = lines.size(); first == 0 && i > 0; --i) {
+        if (lines[i - 1].kind == "t" && lines[i - 1].turn == turn - 1) {
+            first = i;
+        }
+    }
+
+    /* the record begins, or goes on after a pause, in this turn or before it */
+    for (size_t i = lines.size(); first == 0 && i > 0; --i) {
+        if (lines[i - 1].turn < turn || (lines[i - 1].turn == turn && lines[i - 1].kind == "start")) {
+            first = i;
+        }
+    }
+
+    if (first == 0) {
+        return false;
+    }
+
+    GameRecordCut result;
+    std::error_code ec;
+    const uintmax_t saves_size =
+        std::filesystem::file_size(std::filesystem::path(path).replace_extension(GameRecordFolder_SavesExtension), ec);
+
+    result.size = lines[first - 1].end;
+    result.saves_size = ec ? 0 : saves_size;
+
+    for (size_t i = first; i < lines.size(); ++i) {
+        if (lines[i].kind == "t" || lines[i].is_over) {
+            result.last_lost_turn = std::max(result.last_lost_turn, lines[i].turn);
+        }
+
+        if (lines[i].save >= 0) {
+            result.saves_size = std::min(result.saves_size, static_cast<uint64_t>(lines[i].save));
+        }
+    }
+
+    cut = result;
+
+    return true;
+}
+
+bool GameRecordFolder_Cut(const std::filesystem::path& path, const GameRecordCut& cut, std::string& error) {
+    const auto saves = std::filesystem::path(path).replace_extension(GameRecordFolder_SavesExtension);
+    std::error_code ec;
+
+    /* never longer than it is: that would add zeros */
+    if (const uintmax_t size = std::filesystem::file_size(path, ec); ec || size < cut.size) {
+        error = std::format("{}: {}", path.string(), ec ? ec.message() : "too short");
+
+        return false;
+    }
+
+    std::filesystem::resize_file(path, cut.size, ec);
+
+    if (ec) {
+        error = std::format("{}: {}", path.string(), ec.message());
+
+        return false;
+    }
+
+    /* saves that stay behind only take space */
+    if (const uintmax_t size = std::filesystem::file_size(saves, ec); !ec && size > cut.saves_size) {
+        std::filesystem::resize_file(saves, cut.saves_size, ec);
+    }
+
+    return true;
+}
+
+/* copies the first \p size bytes */
+static bool GameRecordFolder_CopyStart(const std::filesystem::path& path, uint64_t size,
+                                       const std::filesystem::path& target, std::string& error) {
+    std::ifstream file(path, std::ios::binary);
+    std::ofstream copy(target, std::ios::binary | std::ios::trunc);
+    std::vector<char> buffer(size_t{1} << 16);
+
+    while (size > 0 && file && copy) {
+        const auto count = static_cast<std::streamsize>(std::min<uint64_t>(size, buffer.size()));
+
+        if (!file.read(buffer.data(), count)) {
+            break;
+        }
+
+        copy.write(buffer.data(), count);
+        size -= static_cast<uint64_t>(count);
+    }
+
+    copy.close();
+
+    if (size > 0 || !copy) {
+        error = std::format("{}: cannot be copied to {}", path.string(), target.string());
+
+        return false;
+    }
+
+    return true;
+}
+
+bool GameRecordFolder_Copy(const std::filesystem::path& path, const GameRecordCut& cut,
+                           const std::filesystem::path& target, std::string& error) {
+    const auto saves = std::filesystem::path(path).replace_extension(GameRecordFolder_SavesExtension);
+    const auto target_saves = std::filesystem::path(target).replace_extension(GameRecordFolder_SavesExtension);
+    std::error_code ec;
+
+    if (std::filesystem::exists(target, ec)) {
+        error = std::format("{}: exists", target.string());
+
+        return false;
+    }
+
+    /* the saves first: when they cannot be copied, there is no record that lacks them */
+    if ((cut.saves_size > 0 && !GameRecordFolder_CopyStart(saves, cut.saves_size, target_saves, error)) ||
+        !GameRecordFolder_CopyStart(path, cut.size, target, error)) {
+        std::filesystem::remove(target_saves, ec);
+        std::filesystem::remove(target, ec);
+
+        return false;
+    }
+
+    return true;
+}
+
 bool GameRecordFolder_Delete(const std::filesystem::path& base, const std::filesystem::path& path,
                              std::string& error) {
     std::error_code ec;

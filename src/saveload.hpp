@@ -62,6 +62,8 @@ bool SaveLoad_GetSaveFileInfo(const std::filesystem::path& filepath, struct Save
 /// \return true if the file has a checksum that does not match its content. Files without a checksum (older versions)
 /// return false.
 [[nodiscard]] bool SaveLoad_IsFileDamaged(const std::filesystem::path& filepath);
+/// \return what GameRecord_SaveState() put into the save, empty when there is nothing. Reads nothing else of the save.
+[[nodiscard]] std::string SaveLoad_GetGameRecordState(const std::filesystem::path& filepath);
 /// \return true if the last SaveLoad_Load() refused the file because it is cut or damaged.
 [[nodiscard]] bool SaveLoad_WasLastLoadDamaged();
 bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save_name, const uint32_t rng_seed);

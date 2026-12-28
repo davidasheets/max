@@ -973,7 +973,10 @@ Found by playing, not reported as an issue:
   turn (`game_records` in the game folder, about 1.5 megabytes for 160 turns with four teams), with ways, shots and jobs
   in their order, ammo, rubble, deposits, surveys and research, to compare the player's choices with the computer
   players'. Record the game on the Safety page of the Rules dialog switches it for each game (`game_record`, on by
-  default); a save keeps the switch, and a loaded game goes on in its file. A network game records only the own team.
+  default); a save keeps the switch, and a loaded game goes on in its file. When a save of an earlier turn is loaded, a
+  dialog asks whether to overwrite the later turns, to go on in a new record with a copy of the turns before, to record
+  no more, or not to load (`src/recordchoicemenu.cpp`); Restart of a replay asks the same, its record began with the
+  restarted turn before. A network game records only the own team.
   Recording does not change the game. `tools/gamerecord/gamerecord.py` reads the files (`docs/game-record.md`); test
   games make one with `"record": true`. A map that did not come with the game is packed into the record's `.maxsaves`
   file, so the record can be shown and played on where the map is not installed. A packed save of every 10th turn is kept with the record (`.maxsaves`, about 1.6
@@ -986,8 +989,8 @@ Found by playing, not reported as an issue:
   of one team with its fog, and a diary of the main events in six languages that can be saved as an HTML page. It shows
   no more than the Game Records screen allows. `src/gamereplay.cpp` (reading and diary, unit tests),
   `src/replaymenu.cpp` (screen). Restart plays the game on from the last turn whose start was saved with the record
-  (first and every 10th turn, white marks on the slider), for a replay opened from the Game Records screen; the
-  restarted game gets a record of its own. A map that is missing, but kept with the record, is added to the `maps`
+  (first and every 10th turn, white marks on the slider), for a replay opened from the Game Records screen.
+  A map that is missing, but kept with the record, is added to the `maps`
   folder for it.
 - **Control groups**, **factory rally points**, the **research default topic**, the **Points and Turns buttons** and the
   **display buttons and zoom** (#132) are kept in the save file.

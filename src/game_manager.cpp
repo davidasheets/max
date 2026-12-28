@@ -99,6 +99,7 @@
 #include "quickbuild.hpp"
 #include "randomizer.hpp"
 #include "rangeoutline.hpp"
+#include "recordchoicemenu.hpp"
 #include "remote.hpp"
 #include "repairupgrade.hpp"
 #include "reportmenu.hpp"
@@ -7265,7 +7266,7 @@ void GameManager_SaveLoadGame(bool save_load_mode) {
                         MessageManager_DrawMessage(_(f640), MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
                     }
 
-                } else {
+                } else if (RecordChoiceMenu_AskForSave(save_file_info)) {
                     Color* palette_buffer;
 
                     palette_buffer = GameManager_MenuFadeOut();

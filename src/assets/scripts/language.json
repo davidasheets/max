@@ -18949,6 +18949,70 @@
 			"es-ES": "Sí: los nombres de unidades y edificios se escriben en el mapa, como hacía el botón Nombres, sustituido por Rutas.",
 			"ru-RU": "Да: названия юнитов и зданий пишутся на карте, как раньше по кнопке «Названия», на месте которой теперь «Пути»."
 		},
+		"e2bd": {
+			"en-US": "This save is from turn %d, the replay goes to the end of turn %d. What should happen to the replay?",
+			"fr-FR": "Sauvegarde du tour %d, l'enregistrement va jusqu'à la fin du tour %d. Que faire de l'enregistrement ?",
+			"de-DE": "Die Sicherung ist aus Runde %d, die Aufzeichnung geht bis zum Ende von Runde %d. Was soll mit der Aufzeichnung geschehen?",
+			"it-IT": "Il salvataggio è del turno %d, la registrazione arriva alla fine del turno %d. Che cosa farne?",
+			"es-ES": "El guardado es del turno %d, la grabación llega al final del turno %d. ¿Qué hacer con la grabación?",
+			"ru-RU": "Сохранение сделано на ходу %d, запись идёт до конца хода %d. Что сделать с записью?"
+		},
+		"e2be": {
+			"en-US": "Play on from the start of turn %d? The replay goes to the end of turn %d. What should happen to it?",
+			"fr-FR": "Reprendre au début du tour %d ? L'enregistrement va jusqu'à la fin du tour %d. Qu'en faire ?",
+			"de-DE": "Ab dem Beginn von Runde %d weiterspielen? Die Aufzeichnung geht bis zum Ende von Runde %d. Was soll mit ihr geschehen?",
+			"it-IT": "Riprendere dall'inizio del turno %d? La registrazione arriva alla fine del turno %d. Che cosa farne?",
+			"es-ES": "¿Seguir desde el inicio del turno %d? La grabación llega al final del turno %d. ¿Qué hacer con ella?",
+			"ru-RU": "Продолжить с начала хода %d? Запись идёт до конца хода %d. Что с ней сделать?"
+		},
+		"e2bf": {
+			"en-US": "Overwrite the replay",
+			"fr-FR": "Écraser l'enregistrement",
+			"de-DE": "Aufzeichnung überschreiben",
+			"it-IT": "Sovrascrivi la registrazione",
+			"es-ES": "Sobrescribir la grabación",
+			"ru-RU": "Перезаписать"
+		},
+		"e2c0": {
+			"en-US": "Keeps one replay. What it shows from turn %d on is lost.",
+			"fr-FR": "Garde un seul enregistrement. Il perd tout dès le tour %d.",
+			"de-DE": "Es bleibt eine Aufzeichnung. Ihr Teil ab Runde %d geht verloren.",
+			"it-IT": "Ne resta una sola. Il seguito dal turno %d va perso.",
+			"es-ES": "Queda una sola. Se pierde lo que sigue desde el turno %d.",
+			"ru-RU": "Останется одна запись. Всё с хода %d будет потеряно."
+		},
+		"e2c1": {
+			"en-US": "Create a new replay",
+			"fr-FR": "Créer un nouvel enregistrement",
+			"de-DE": "Neue Aufzeichnung anlegen",
+			"it-IT": "Crea una nuova registrazione",
+			"es-ES": "Crear una grabación nueva",
+			"ru-RU": "Создать новую запись"
+		},
+		"e2c2": {
+			"en-US": "The new one gets the turns before. The old replay stays.",
+			"fr-FR": "Le nouveau reçoit les tours d'avant. L'ancien reste.",
+			"de-DE": "Die neue bekommt die Runden davor. Die alte bleibt.",
+			"it-IT": "La nuova riceve i turni precedenti. La vecchia resta.",
+			"es-ES": "La nueva recibe los turnos anteriores. La antigua queda.",
+			"ru-RU": "В новой будут прежние ходы. Старая останется."
+		},
+		"e2c3": {
+			"en-US": "Turn off the replay",
+			"fr-FR": "Ne plus enregistrer",
+			"de-DE": "Nicht mehr aufzeichnen",
+			"it-IT": "Disattiva la registrazione",
+			"es-ES": "Desactivar la grabación",
+			"ru-RU": "Не записывать"
+		},
+		"e2c4": {
+			"en-US": "This game is no longer recorded. The old replay stays.",
+			"fr-FR": "La partie n'est plus enregistrée. L'ancien reste.",
+			"de-DE": "Dieses Spiel wird nicht mehr aufgezeichnet. Die alte bleibt.",
+			"it-IT": "La partita non viene più registrata. La vecchia resta.",
+			"es-ES": "La partida ya no se graba. La grabación antigua queda.",
+			"ru-RU": "Игра больше не записывается. Старая запись останется."
+		},
 		"dfa0": {
 			"en-US": "The map %s is added to your maps.",
 			"fr-FR": "La carte %s est ajoutée à vos cartes.",

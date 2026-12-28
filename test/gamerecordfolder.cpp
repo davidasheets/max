@@ -25,6 +25,7 @@
 #include <gtest/gtest.h>
 
 #include <fstream>
+#include <iterator>
 
 class GameRecordFolderTest : public ::testing::Test {
 protected:
@@ -247,4 +248,101 @@ TEST_F(GameRecordFolderTest, ReadsOneOfTheSaves) {
     EXPECT_FALSE(GameRecordFolder_ReadSave(m_base / "a.maxrec", 100000, save));
     /* no saves */
     EXPECT_FALSE(GameRecordFolder_ReadSave(m_base / "b.maxrec", 0, save));
+}
+
+TEST_F(GameRecordFolderTest, CutsWhereASaveWasMade) {
+    const std::string head = GetHeader() + "{\"start\":3}\n{\"t\":3,\"save\":0}\n{\"t\":4}\n";
+    const std::string rest = "{\"t\":5,\"save\":10}\n{\"t\":6}\n{\"end\":7}\n";
+    const auto path = m_base / "a.maxrec";
+    GameRecordCut cut;
+
+    Write("a.maxrec", head + rest);
+    Write("a.maxsaves", "0123456789abcdefghij");
+
+    ASSERT_TRUE(GameRecordFolder_FindCut(path, 5, 0, cut));
+    EXPECT_EQ(cut.size, head.size());
+    EXPECT_EQ(cut.saves_size, 10u);
+    EXPECT_EQ(cut.last_lost_turn, 6);
+
+    /* the game was left in the turn of the save: no turn is lost */
+    ASSERT_TRUE(GameRecordFolder_FindCut(path, 7, 0, cut));
+    EXPECT_EQ(cut.last_lost_turn, -1);
+    EXPECT_EQ(cut.saves_size, 20u);
+
+    /* the first turn of the record */
+    ASSERT_TRUE(GameRecordFolder_FindCut(path, 3, 0, cut));
+    EXPECT_EQ(cut.size, GetHeader().size() + 12);
+    EXPECT_EQ(cut.saves_size, 0u);
+
+    /* before the record, no record */
+    EXPECT_FALSE(GameRecordFolder_FindCut(path, 2, 0, cut));
+    EXPECT_FALSE(GameRecordFolder_FindCut(path, -1, 0, cut));
+    EXPECT_FALSE(GameRecordFolder_FindCut(m_base / "missing.maxrec", 5, 0, cut));
+    Write("b.maxrec", "nothing\n{\"t\":4}\n");
+    EXPECT_FALSE(GameRecordFolder_FindCut(m_base / "b.maxrec", 5, 0, cut));
+
+    /* the game was over with the last line */
+    Write("c.maxrec", GetHeader() + "{\"start\":1}\n{\"t\":1}\n{\"end\":2,\"over\":{\"won\":1,\"places\":[1]}}\n");
+    ASSERT_TRUE(GameRecordFolder_FindCut(m_base / "c.maxrec", 2, 0, cut));
+    EXPECT_EQ(cut.last_lost_turn, 2);
+}
+
+TEST_F(GameRecordFolderTest, FindsTheRightOneOfSeveralAttempts) {
+    const std::string first = GetHeader() + "{\"start\":1}\n{\"t\":1}\n{\"t\":2}\n";
+    const std::string second = first + "{\"t\":3}\n{\"load\":2}\n{\"t\":2}\n";
+    const auto path = m_base / "a.maxrec";
+    GameRecordCut cut;
+
+    Write("a.maxrec", second + "{\"t\":3}\n{\"t\":4,\"mv\":[1,");
+
+    /* the size tells which one, else it is the last */
+    ASSERT_TRUE(GameRecordFolder_FindCut(path, 3, first.size(), cut));
+    EXPECT_EQ(cut.size, first.size());
+    ASSERT_TRUE(GameRecordFolder_FindCut(path, 3, 0, cut));
+    EXPECT_EQ(cut.size, second.size());
+    EXPECT_EQ(cut.last_lost_turn, 3);
+
+    /* not the end of a line, the end of a later turn, more than there is */
+    for (const size_t size : {first.size() - 3, second.size() + 8, size_t{100000}}) {
+        ASSERT_TRUE(GameRecordFolder_FindCut(path, 3, size, cut));
+        EXPECT_EQ(cut.size, second.size()) << size;
+    }
+}
+
+TEST_F(GameRecordFolderTest, CopiesAndCutsARecord) {
+    const auto read = [this](const char* name) {
+        std::ifstream file(m_base / name, std::ios::binary);
+
+        return std::string{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+    };
+    GameRecordCut cut{6, 4, 9};
+    std::string error;
+
+    Write("a.maxrec", "line1\nline2\n");
+    Write("a.maxsaves", "saves");
+
+    ASSERT_TRUE(GameRecordFolder_Copy(m_base / "a.maxrec", cut, m_base / "b.maxrec", error)) << error;
+    EXPECT_EQ(read("b.maxrec"), "line1\n");
+    EXPECT_EQ(read("b.maxsaves"), "save");
+    EXPECT_EQ(read("a.maxrec"), "line1\nline2\n");
+    EXPECT_EQ(read("a.maxsaves"), "saves");
+
+    /* never over another record, and nothing stays of a copy that failed */
+    EXPECT_FALSE(GameRecordFolder_Copy(m_base / "a.maxrec", cut, m_base / "b.maxrec", error));
+    EXPECT_FALSE(error.empty());
+    EXPECT_FALSE(GameRecordFolder_Copy(m_base / "a.maxrec", {100, 4, 9}, m_base / "c.maxrec", error));
+    EXPECT_FALSE(std::filesystem::exists(m_base / "c.maxrec"));
+    EXPECT_FALSE(std::filesystem::exists(m_base / "c.maxsaves"));
+
+    ASSERT_TRUE(GameRecordFolder_Cut(m_base / "a.maxrec", cut, error));
+    EXPECT_EQ(read("a.maxrec"), "line1\n");
+    EXPECT_EQ(read("a.maxsaves"), "save");
+    EXPECT_FALSE(GameRecordFolder_Cut(m_base / "a.maxrec", {100, 4, 9}, error));
+    EXPECT_EQ(read("a.maxrec"), "line1\n");
+
+    /* a record without saves */
+    Write("d.maxrec", "line1\nline2\n");
+    EXPECT_TRUE(GameRecordFolder_Copy(m_base / "d.maxrec", {6, 0, 9}, m_base / "e.maxrec", error));
+    EXPECT_FALSE(std::filesystem::exists(m_base / "e.maxsaves"));
+    EXPECT_TRUE(GameRecordFolder_Cut(m_base / "d.maxrec", {6, 0, 9}, error));
 }

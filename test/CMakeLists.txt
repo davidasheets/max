@@ -215,6 +215,7 @@ if(NOT MAX_ENABLE_LTO)
 	    game/materials.cpp
 	    game/maxmaterialkept.cpp
 	    game/missionfile.cpp
+	    game/recordchoice.cpp
 	    game/recordmap.cpp
 	    game/repairupgrade.cpp
 	    game/rulesstate.cpp
