@@ -94,7 +94,48 @@ TEST_F(EventsPanelTest, TheUnitsInsideAreLostWithTheirTransport) {
     inside->SetParent(nullptr);
 }
 
+TEST_F(EventsPanelTest, AnEnemyThatWasSeenAndDestroyed) {
+    const auto inside = AddUnit(ENGINEER, PLAYER_TEAM_GREEN, 3, 1, 1);
+
+    inside->SetOrder(ORDER_IDLE);
+    inside->SetParent(enemy.Get());
+
+    /* a hidden one is not given away */
+    EventsPanel_RecordHit(enemy.Get(), own.Get(), true);
+    EXPECT_TRUE(TurnEvents_Get(PLAYER_TEAM_RED).empty());
+
+    /* a hit is no event, and what the unit carried is not given away */
+    enemy->visible_to_team[PLAYER_TEAM_RED] = 1;
+    EventsPanel_RecordHit(enemy.Get(), own.Get(), false);
+    EXPECT_TRUE(TurnEvents_Get(PLAYER_TEAM_RED).empty());
+    EventsPanel_RecordHit(enemy.Get(), own.Get(), true);
+    ASSERT_EQ(TurnEvents_Get(PLAYER_TEAM_RED).size(), 1u);
+
+    const TurnEvent& event = TurnEvents_Get(PLAYER_TEAM_RED)[0];
+
+    EXPECT_EQ(event.kind, TURN_EVENT_DESTROYED);
+    EXPECT_EQ(event.unit_type, SCOUT);
+    EXPECT_EQ(event.owner, PLAYER_TEAM_GREEN);
+    EXPECT_EQ(event.grid_x, 8);
+    EXPECT_EQ(event.grid_y, 9);
+    EXPECT_TRUE(TurnEvents_Get(PLAYER_TEAM_GREEN).empty());
+
+    inside->SetParent(nullptr);
+}
+
+TEST_F(EventsPanelTest, BothPlayersOfAHotSeatGameSeeTheLoss) {
+    UnitsManager_TeamInfo[PLAYER_TEAM_GREEN].team_type = TEAM_TYPE_PLAYER;
+    enemy->visible_to_team[PLAYER_TEAM_RED] = 1;
+    EventsPanel_RecordHit(enemy.Get(), own.Get(), true);
+
+    EXPECT_EQ(Count(TURN_EVENT_DESTROYED), 1);
+    EXPECT_EQ(Count(TURN_EVENT_LOST), 0);
+    EXPECT_EQ(Count(TURN_EVENT_LOST, PLAYER_TEAM_GREEN), 1);
+    EXPECT_EQ(Count(TURN_EVENT_DESTROYED, PLAYER_TEAM_GREEN), 0);
+}
+
 TEST_F(EventsPanelTest, OnlyHumanPlayersHaveEvents) {
+    own->visible_to_team[PLAYER_TEAM_GREEN] = 1;
     EventsPanel_RecordHit(enemy.Get(), own.Get(), true);
     EventsPanel_RecordSpotted(own.Get(), PLAYER_TEAM_GREEN);
     EventsPanel_RecordLost(enemy.Get());

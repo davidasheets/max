@@ -36,8 +36,12 @@ class UnitInfo;
 constexpr int32_t EVENTS_PANEL_KEY = 0x2400;
 constexpr int32_t EVENTS_PANEL_KEY_COUNT = 0x200;
 
+/* the pixels of a check box line for the name of the kind and the number of its events, at 640 x 480 */
+constexpr int32_t EVENTS_PANEL_KIND_ROOM = 142;
+
 /* \p target of a team was hit by \p attacker of another team; the attacker is noted only if the team saw it. The units
- * in a unit that was destroyed are lost with it. Only the teams of human players have events.
+ * in a unit that was destroyed are lost with it. The team of the attacker notes a destroyed target that it saw, without
+ * the units inside, which it did not see. Only the teams of human players have events.
  */
 void EventsPanel_RecordHit(UnitInfo* target, UnitInfo* attacker, bool is_destroyed);
 

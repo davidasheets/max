@@ -62,13 +62,17 @@ constexpr int32_t EventsPanel_MaxLines{EVENTS_PANEL_KEY_COUNT - EVENTS_PANEL_BUT
 constexpr int32_t EventsPanel_MinLines{8};
 
 /* the width and heights at 640 x 480 */
-constexpr int32_t EventsPanel_Width{156};
+constexpr int32_t EventsPanel_Width{184};
 constexpr int32_t EventsPanel_RowHeight{16};
 constexpr int32_t EventsPanel_TabWidth{18};
 constexpr int32_t EventsPanel_TabHeight{40};
 
 constexpr int32_t EventsPanel_Margin{4};
 constexpr int32_t EventsPanel_SignSize{9};
+
+/* the check box, the sign and their margins are left of the name, two margins are right of it */
+static_assert(EVENTS_PANEL_KIND_ROOM ==
+              EventsPanel_Width - 2 * (EventsPanel_SignSize + 2) - 5 * EventsPanel_Margin);
 
 /* a black that is not see-through, a dark brown for the line picked last and a gray for the line of the turn */
 constexpr uint8_t EventsPanel_Black{207};
@@ -79,9 +83,9 @@ constexpr uint8_t EventsPanel_White{255};
 
 /* the colors of the signs, in the order of TurnEventKind */
 constexpr std::array<uint8_t, TURN_EVENT_KIND_COUNT> EventsPanel_Colors{COLOR_RED, COLOR_CHROME_YELLOW, 48,
-                                                                        COLOR_YELLOW};
+                                                                        COLOR_YELLOW, COLOR_GREEN};
 
-/* the signs: the first, second and last are those of the "under attack" marks of the minimap */
+/* the signs: the first, second and fourth are those of the "under attack" marks of the minimap */
 constexpr std::array<std::array<const char*, EventsPanel_SignSize>, TURN_EVENT_KIND_COUNT> EventsPanel_Signs{{
     {{"##.....##", "###...###", ".###.###.", "..#####..", "...###...", "..#####..", ".###.###.", "###...###",
       "##.....##"}},
@@ -91,6 +95,8 @@ constexpr std::array<std::array<const char*, EventsPanel_SignSize>, TURN_EVENT_K
       "..#####.."}},
     {{"#########", "#########", "##.....##", "##.....##", "##.....##", "##.....##", "##.....##", "#########",
       "#########"}},
+    {{"#...#...#", ".#..#..#.", "..#.#.#..", "...###...", "#########", "...###...", "..#.#.#..", ".#..#..#.",
+      "#...#...#"}},
 }};
 
 /* A picture that is drawn on before it goes into a button. */
@@ -226,7 +232,8 @@ bool EventsPanel_IsWanted() {
 }
 
 int32_t EventsPanel_GetKindMask() {
-    return EventsPanel_GetSetting("events_panel_kinds", TURN_EVENT_MASK_ALL) & TURN_EVENT_MASK_ALL;
+    /* the hidden kinds are kept, so that a new kind shows at first */
+    return ~EventsPanel_GetSetting("events_panel_hidden", 0) & TURN_EVENT_MASK_ALL;
 }
 
 int32_t EventsPanel_Scale(int32_t value) { return static_cast<int32_t>(value * WindowManager_GetScale()); }
@@ -372,7 +379,8 @@ EventsPanelImage EventsPanel_DrawLine(int32_t row, int32_t width, int32_t height
         image.DrawSign(event.kind, EventsPanel_Margin, uly);
 
         /* the color of the team of an enemy */
-        if (event.kind == TURN_EVENT_SPOTTED || event.kind == TURN_EVENT_ATTACKER) {
+        if (event.kind == TURN_EVENT_SPOTTED || event.kind == TURN_EVENT_ATTACKER ||
+            event.kind == TURN_EVENT_DESTROYED) {
             image.Fill(square_ulx, uly + 1, 7, 7, ResourceManager_GetTeamDisplayColor(event.owner));
         }
 
@@ -549,11 +557,19 @@ bool EventsPanel_IsInside(int32_t x, int32_t y) {
 }  // namespace
 
 void EventsPanel_RecordHit(UnitInfo* target, UnitInfo* attacker, bool is_destroyed) {
-    if (!target || !attacker || attacker->team == target->team || !EventsPanel_IsHuman(target->team)) {
+    if (!target || !attacker || attacker->team == target->team) {
         return;
     }
 
     const Point position(target->grid_x, target->grid_y);
+
+    if (is_destroyed && EventsPanel_IsHuman(attacker->team) && target->IsVisibleToTeam(attacker->team)) {
+        EventsPanel_Record(attacker->team, TURN_EVENT_DESTROYED, target, target->team, position);
+    }
+
+    if (!EventsPanel_IsHuman(target->team)) {
+        return;
+    }
 
     if (attacker->IsVisibleToTeam(target->team)) {
         EventsPanel_Record(target->team, TURN_EVENT_ATTACKER, attacker, attacker->team,
@@ -702,8 +718,8 @@ bool EventsPanel_ProcessKey(int32_t key) {
 
     } else if (index < EVENTS_PANEL_BUTTON_UP) {
         ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
-        EventsPanel_SetSetting("events_panel_kinds",
-                               EventsPanel_GetKindMask() ^ (1 << (index - EVENTS_PANEL_BUTTON_KIND)));
+        EventsPanel_SetSetting("events_panel_hidden", EventsPanel_GetSetting("events_panel_hidden", 0) ^
+                                                          (1 << (index - EVENTS_PANEL_BUTTON_KIND)));
 
     } else if (index < EVENTS_PANEL_BUTTON_LINE) {
         /* a page, the last line of the page before stays */
@@ -758,6 +774,9 @@ const char* EventsPanel_GetKindName(int32_t kind) {
 
         case TURN_EVENT_ATTACKER:
             return _(e300);
+
+        case TURN_EVENT_DESTROYED:
+            return _(e308);
 
         default:
             return "";

@@ -405,7 +405,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"message_turn_column", {1, "PREFERENCES"}},
     {"events_panel", {1, "PREFERENCES"}},
     {"events_panel_open", {0, "PREFERENCES"}},
-    {"events_panel_kinds", {15, "PREFERENCES"}},
+    {"events_panel_hidden", {0, "PREFERENCES"}},
     {"default_build_rate_builder", {0, "PREFERENCES"}},
     {"default_build_rate_factory", {0, "PREFERENCES"}},
     {"hotkey_own_ground_range", {SDL_SCANCODE_LSHIFT, "HOTKEYS"}},

@@ -396,9 +396,9 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Top bar:** Watch, Fast, Move, Tasks and Behavior buttons in the End Turn style, left of End Turn; their captions are
   in the small capitals font, so that the five fit between the left panel and End Turn.
 - **Events panel** ([issue 8](https://github.com/davidasheets/max/issues/8), on by default): a tab at the right edge of the
-  map opens a list of what happened since your last End Turn, with check boxes for units lost, units attacked, enemies
-  spotted and attackers, and the line "Turn 75 starts" where your turn began. A click on an event centres the map on it. The
-  list is kept in saves, one for each human player. Messages wrap beside the panel.
+  map opens a list of what happened since your last End Turn, with check boxes for units lost, units hit, enemies
+  spotted, enemies firing and enemies destroyed, and the line "Turn 75 starts" where your turn began. A click on an event
+  centres the map on it. The list is kept in saves, one for each human player. Messages wrap beside the panel.
 - **Top bar and Tasks panel in larger windows:** the wide buttons no longer show seams from the repeated edge of the picture.
 - **Behavior button (#229):** opens a panel with a line per unit type that has modes: repair unit (Wait, Repair, Upgrade,
   Both), bulldozer, supply truck, surveyor, scout, AWAC and escort (Wait, Auto), and gun, anti aircraft, missile and

@@ -34,12 +34,14 @@
 
 #include "aieconomy.hpp"
 #include "aisettingsmenu.hpp"
+#include "eventspanel.hpp"
 #include "gametest.hpp"
 #include "language.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "text.h"
 #include "textwrap.hpp"
+#include "turnevents.hpp"
 
 namespace {
 
@@ -342,6 +344,11 @@ TEST_F(SettingsPagesTest, EverythingFitsInSixLanguages) {
 
         for (const char* caption : {_(d717), _(de2e), _(2879), _(da62), _(d781)}) {
             CheckText(caption, SETTINGSLAYOUT_BUTTON_WIDTH - 8, language);
+        }
+
+        /* the check boxes of the events panel, with three digits */
+        for (int32_t kind = 0; kind < TURN_EVENT_KIND_COUNT; ++kind) {
+            CheckText(std::string(EventsPanel_GetKindName(kind)) + "999", EVENTS_PANEL_KIND_ROOM, language);
         }
     }
 }

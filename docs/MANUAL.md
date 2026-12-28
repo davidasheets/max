@@ -1838,12 +1838,13 @@ whether it is open.
 
 | Check box | Events |
 | --- | --- |
-| Lost | your units and buildings that were destroyed or captured, with the units they carried |
-| Attacked | your units and buildings that were hit or disabled |
-| Spotted | enemy units that came into radar or scan range, as in the "Enemy ... in radar range" messages; enemy buildings are not listed |
-| Attackers | the enemy units that hit yours, only those you could see when they did |
+| Units lost | your units and buildings that were destroyed or captured, with the units they carried |
+| Units hit | your units and buildings that were hit or disabled |
+| Enemies spotted | enemy units that came into radar or scan range, as in the "Enemy ... in radar range" messages; enemy buildings are not listed |
+| Enemies firing | the enemy units that hit yours, only those you could see when they did |
+| Enemies destroyed | the enemy units and buildings that you destroyed, only those you could see; what they carried is not listed |
 
-The check boxes show or hide the four kinds, each with its number of events (`events_panel_kinds`). The newest event is at
+The check boxes show or hide the five kinds, each with its number of events (`events_panel_hidden`). The newest event is at
 the top. The line "Turn 75 starts" stands where your turn began: below it is what happened while the others had their turn,
 above it what happened in your own turn. A unit has one line for each kind before and after that line, with "2x" when it
 happened twice, and the colored square is the team of an enemy. A click on an event centers the map on the square where it

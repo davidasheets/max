@@ -142,6 +142,7 @@ TEST_F(TurnEventsTest, ASaveBringsEverythingBack) {
     TurnEvents_Add(0, named);
     TurnEvents_StartTurn(0, 8);
     TurnEvents_Add(0, Make(TURN_EVENT_SPOTTED, 3));
+    TurnEvents_Add(0, Make(TURN_EVENT_DESTROYED, 4));
     TurnEvents_Add(4, Make(TURN_EVENT_LOST, 5));
 
     const std::string text = TurnEvents_SaveState();

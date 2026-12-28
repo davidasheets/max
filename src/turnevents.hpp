@@ -51,6 +51,8 @@ enum TurnEventKind : int32_t {
     TURN_EVENT_SPOTTED,
     /* an enemy unit that the team saw when it fired at it */
     TURN_EVENT_ATTACKER,
+    /* an enemy unit or building that the team saw and destroyed */
+    TURN_EVENT_DESTROYED,
     TURN_EVENT_KIND_COUNT
 };
 
