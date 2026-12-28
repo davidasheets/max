@@ -14382,12 +14382,12 @@
 			"ru-RU": "Отметить заполненное хранилище"
 		},
 		"dd9f": {
-			"en-US": "Yes: the storage buildings of a complex with a full store show a FULL badge in the color of the cargo.",
-			"fr-FR": "Oui : les bâtiments de stockage d'un complexe dont le magasin est plein montrent un badge PLEIN à la couleur de la ressource.",
-			"de-DE": "Ja: die Lagergebäude eines Komplexes mit vollem Lager zeigen ein VOL-Abzeichen in der Farbe des Rohstoffs.",
-			"it-IT": "Sì: gli edifici di stoccaggio di un complesso con magazzino pieno mostrano un badge PIENO nel colore della merce.",
-			"es-ES": "Sí: los edificios de almacenamiento de un complejo con almacén lleno muestran una insignia LLENO del color de la mercancía.",
-			"ru-RU": "Да: складские здания комплекса с заполненным хранилищем показывают значок ПОЛН цвета груза."
+			"en-US": "Yes: the storage buildings of a complex with a full store show a small FULL box at the lower left.",
+			"fr-FR": "Oui : les bâtiments de stockage d'un complexe dont le magasin est plein montrent un petit cadre FULL en bas à gauche.",
+			"de-DE": "Ja: die Lagergebäude eines Komplexes mit vollem Lager zeigen unten links ein kleines Feld FULL.",
+			"it-IT": "Sì: gli edifici di stoccaggio di un complesso con magazzino pieno mostrano un piccolo riquadro FULL in basso a sinistra.",
+			"es-ES": "Sí: los edificios de almacenamiento de un complejo con almacén lleno muestran un pequeño recuadro FULL abajo a la izquierda.",
+			"ru-RU": "Да: складские здания комплекса с заполненным хранилищем показывают слева внизу маленькую рамку FULL."
 		},
 		"dda0": {
 			"en-US": "End turn checklist",
@@ -15566,20 +15566,20 @@
 			"ru-RU": "Все"
 		},
 		"de9e": {
-			"en-US": "Clear survey numbers",
-			"fr-FR": "Chiffres de prospection nets",
-			"de-DE": "Klare Suchzahlen",
-			"it-IT": "Numeri esplorazione chiari",
-			"es-ES": "Números de sondeo claros",
-			"ru-RU": "Чёткие числа разведки"
+			"en-US": "Survey numbers",
+			"fr-FR": "Chiffres de prospection",
+			"de-DE": "Suchzahlen",
+			"it-IT": "Numeri esplorazione",
+			"es-ES": "Números de sondeo",
+			"ru-RU": "Числа разведки"
 		},
 		"de9f": {
-			"en-US": "Yes: in the survey display the amount of material, fuel and gold on a square is written as a large number with a dark outline in the color of the cargo, when the squares are at least 32 pixels wide. No: the small numbers of the original markers.",
-			"fr-FR": "Oui : dans l'affichage de prospection, la quantité de minerai, de carburant et d'or d'une case s'écrit en grand chiffre cerné de sombre, dans la couleur de la cargaison, quand les cases font au moins 32 pixels. Non : les petits chiffres des marqueurs d'origine.",
-			"de-DE": "Ja: In der Suchanzeige steht die Menge an Material, Treibstoff und Gold eines Feldes als große Zahl mit dunkler Kontur in der Farbe der Ladung, wenn die Felder mindestens 32 Pixel breit sind. Nein: die kleinen Zahlen der Original-Markierungen.",
-			"it-IT": "Sì: nella visualizzazione di esplorazione la quantità di materiale, combustibile e oro di una casella è scritta come un numero grande con contorno scuro nel colore del carico, quando le caselle sono larghe almeno 32 pixel. No: i piccoli numeri dei marcatori originali.",
-			"es-ES": "Sí: en la vista de sondeo la cantidad de materiales, combustible y oro de una casilla se escribe como un número grande con contorno oscuro en el color de la carga, cuando las casillas miden al menos 32 píxeles. No: los números pequeños de los marcadores originales.",
-			"ru-RU": "Да: в режиме разведки количество сырья, бензина и золота на клетке пишется крупным числом с тёмным контуром цвета груза, если клетки не уже 32 пикселей. Нет: мелкие числа исходных меток."
+			"en-US": "Amounts in the survey display. Original: the old markers. Ring: large, in a ring. Corner: small, at the lower right of a thin ring.",
+			"fr-FR": "Quantités en prospection. Original : anciens marqueurs. Anneau : grand, dans un anneau. Coin : petit, en bas à droite d'un anneau fin.",
+			"de-DE": "Mengen der Suchanzeige. Original: alte Markierungen. Ring: groß, in einem Ring. Ecke: klein, unten rechts an einem dünnen Ring.",
+			"it-IT": "Quantità nell'esplorazione. Originale: vecchi marcatori. Anello: grande, in un anello. Angolo: piccolo, in basso a destra di un anello sottile.",
+			"es-ES": "Cantidades del sondeo. Original: marcadores antiguos. Anillo: grande, en un anillo. Esquina: pequeño, abajo a la derecha de un anillo fino.",
+			"ru-RU": "Количества в режиме разведки. Исходный: старые метки. Кольцо: крупно, в кольце. Угол: мелко, справа внизу у тонкого кольца."
 		},
 		"dea0": {
 			"en-US": "Bars in cargo colors",
@@ -16358,12 +16358,12 @@
 			"ru-RU": "Обратный отсчёт стройки"
 		},
 		"df04": {
-			"en-US": "Show the number of remaining turns in the lower right corner of buildings that are currently being built.",
-			"fr-FR": "Affiche le nombre de tours restants dans le coin inférieur droit des bâtiments en cours de construction.",
-			"de-DE": "Zeigt die verbleibenden Runden in der unteren rechten Ecke von Gebäuden im Bau an.",
-			"it-IT": "Mostra il numero di turni rimanenti nell'angolo inferiore destro degli edifici in costruzione.",
-			"es-ES": "Muestra los turnos restantes en la esquina inferior derecha de los edificios en construcción.",
-			"ru-RU": "Показывать оставшееся число ходов в правом нижнем углу строящихся зданий."
+			"en-US": "Show the number of remaining turns in the lower right corner of buildings that are being built and of factories that are building a unit.",
+			"fr-FR": "Affiche le nombre de tours restants dans le coin inférieur droit des bâtiments en cours de construction et des usines qui construisent une unité.",
+			"de-DE": "Zeigt die verbleibenden Runden in der unteren rechten Ecke von Gebäuden im Bau und von Fabriken an, die eine Einheit bauen.",
+			"it-IT": "Mostra il numero di turni rimanenti nell'angolo inferiore destro degli edifici in costruzione e delle fabbriche che costruiscono un'unità.",
+			"es-ES": "Muestra los turnos restantes en la esquina inferior derecha de los edificios en construcción y de las fábricas que construyen una unidad.",
+			"ru-RU": "Показывать оставшееся число ходов в правом нижнем углу строящихся зданий и заводов, которые строят технику."
 		},
 		"df05": {
 			"en-US": "Slow & center in scan",
@@ -17206,12 +17206,12 @@
 			"ru-RU": "Значок дозора"
 		},
 		"e270": {
-			"en-US": "A small letter at the bottom left of your units and turrets on sentry: U on units, B on buildings, S on both.",
-			"fr-FR": "Une petite lettre en bas à gauche de vos unités et tourelles en sentinelle : U sur les unités, B sur les bâtiments, S sur les deux.",
-			"de-DE": "Ein kleiner Buchstabe unten links an Ihren Einheiten und Geschütztürmen auf Wache: U auf Einheiten, B auf Gebäude, S auf beides.",
-			"it-IT": "Una piccola lettera in basso a sinistra delle tue unità e torrette in sentinella: U sulle unità, B sugli edifici, S su entrambi.",
-			"es-ES": "Una pequeña letra abajo a la izquierda de sus unidades y torretas en centinela: U sobre unidades, B sobre edificios, S sobre ambos.",
-			"ru-RU": "Маленькая буква внизу слева у ваших юнитов и турелей в дозоре: U по юнитам, B по зданиям, S по обоим."
+			"en-US": "A small letter at the bottom left of your units and turrets on sentry: U on units, B on buildings, UB on both.",
+			"fr-FR": "Une petite lettre en bas à gauche de vos unités et tourelles en sentinelle : U sur les unités, B sur les bâtiments, UB sur les deux.",
+			"de-DE": "Ein kleiner Buchstabe unten links an Ihren Einheiten und Geschütztürmen auf Wache: U auf Einheiten, B auf Gebäude, UB auf beides.",
+			"it-IT": "Una piccola lettera in basso a sinistra delle tue unità e torrette in sentinella: U sulle unità, B sugli edifici, UB su entrambi.",
+			"es-ES": "Una pequeña letra abajo a la izquierda de sus unidades y torretas en centinela: U sobre unidades, B sobre edificios, UB sobre ambos.",
+			"ru-RU": "Маленькая буква внизу слева у ваших юнитов и турелей в дозоре: U по юнитам, B по зданиям, UB по обоим."
 		},
 		"e271": {
 			"en-US": "Builders",
@@ -18812,6 +18812,46 @@
 			"it-IT": "Lasciate il mouse su una casella: un testo dice quanti danni i nemici noti possono fare all'unità dove si ferma in questo turno.",
 			"es-ES": "Deje el ratón en una casilla: un texto dice cuánto daño pueden hacer los enemigos conocidos a la unidad donde se detiene este turno.",
 			"ru-RU": "Задержите мышь на клетке: текст покажет, какой урон известные враги могут нанести юниту там, где он остановится в этот ход."
+		},
+		"e2ac": {
+			"en-US": "Original",
+			"fr-FR": "Original",
+			"de-DE": "Original",
+			"it-IT": "Originale",
+			"es-ES": "Original",
+			"ru-RU": "Исходный"
+		},
+		"e2ad": {
+			"en-US": "Ring",
+			"fr-FR": "Anneau",
+			"de-DE": "Ring",
+			"it-IT": "Anello",
+			"es-ES": "Anillo",
+			"ru-RU": "Кольцо"
+		},
+		"e2ae": {
+			"en-US": "Corner",
+			"fr-FR": "Coin",
+			"de-DE": "Ecke",
+			"it-IT": "Angolo",
+			"es-ES": "Esquina",
+			"ru-RU": "Угол"
+		},
+		"e2af": {
+			"en-US": "Sentry U on turrets",
+			"fr-FR": "U sur les tourelles",
+			"de-DE": "U auf Geschütztürmen",
+			"it-IT": "U sulle torrette",
+			"es-ES": "U en torretas",
+			"ru-RU": "U на турелях"
+		},
+		"e2b0": {
+			"en-US": "Also show the U on turrets that fire at units only, their normal state. B, UB and the letters of units show anyway.",
+			"fr-FR": "Affiche aussi le U sur les tourelles qui tirent seulement sur les unités, leur état normal. B, UB et les lettres des unités restent visibles.",
+			"de-DE": "Zeigt das U auch auf Geschütztürmen, die nur auf Einheiten feuern, ihrem Normalzustand. B, UB und die Buchstaben der Einheiten bleiben.",
+			"it-IT": "Mostra la U anche sulle torrette che sparano solo alle unità, il loro stato normale. B, UB e le lettere delle unità restano visibili.",
+			"es-ES": "Muestra la U también en las torretas que disparan solo a unidades, su estado normal. B, UB y las letras de las unidades se ven siempre.",
+			"ru-RU": "Показывать U и на турелях, которые стреляют только по юнитам (обычное состояние). B, UB и буквы юнитов видны всегда."
 		},
 		"dfa0": {
 			"en-US": "The map %s is added to your maps.",

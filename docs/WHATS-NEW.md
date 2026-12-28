@@ -80,7 +80,9 @@ An Auto button in the unit's menu (rules on the Rules dialog, Automation and Aut
 
 - **Map marks** (Displays): switched-off buildings, debris with its value, upgradeable buildings and units, idle
   builders, grid lines, storage and mining bars (in the colour of what is stored, if you like), an "A" on auto units,
-  lost production, full stores. Survey numbers can be drawn large and clear.
+  lost production, full stores, the turns left on building sites and factories. Survey numbers come
+  in three styles: as in the original game, large in an open ring, or small in the corner of the square; the last two
+  leave the unit below visible.
 - **Other builders' lines:** drawing a line or a square for an engineer also shows, as dashed frames, what your other
   builders still have to build.
 - **Danger marks:** your units in range of an enemy blink when an enemy is selected (or always); held keys draw the

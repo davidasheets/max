@@ -14,7 +14,7 @@ from [More Preferences](#more-preferences).
 - **[Building and supply](#building-and-supply)**: [Build orders while the builder moves](#build-orders-while-the-builder-moves), [Repeat the last build](#repeat-the-last-build), [Clone a building](#clone-a-building), [Build hotkeys](#build-hotkeys), [Default build speed](#default-build-speed), [Price of speed](#price-of-speed), [Exact cost transfer](#exact-cost-transfer), [Square build for engineers](#square-build-for-engineers), [Chained Path builds](#chained-path-builds), [Constructor series](#constructor-series), [Cont: more lines for a builder at work](#cont-more-lines-for-a-builder-at-work), [Units in the way of lines](#units-in-the-way-of-lines), [Lines over existing roads and shores](#lines-over-existing-roads-and-shores), [Other builders' lines](#other-builders-lines), [Building sets](#building-sets), [Road/Bridge](#roadbridge), [Constructor roads, platforms and bridges](#constructor-roads-platforms-and-bridges), [Small mining station](#small-mining-station), [Fill and Empty](#fill-and-empty), [Fill on arrival](#fill-on-arrival), [Auto transfer](#auto-transfer), [Material for builders at work](#material-for-builders-at-work), [Transfer from connectors, upgrade costs and Max Material](#transfer-from-connectors-upgrade-costs-and-max-material), [Factory rally points](#factory-rally-points)
 - **[Units that work by themselves](#units-that-work-by-themselves)**: [Auto bulldozers](#auto-bulldozers), [Auto repair units](#auto-repair-units), [Auto supply trucks](#auto-supply-trucks), [Auto scouts](#auto-scouts), [Surveyor coverage](#surveyor-coverage), [Auto unit areas](#auto-unit-areas), [What an automatic unit does](#what-an-automatic-unit-does), [Auto units move at the start or the end of the turn](#auto-units-move-at-the-start-or-the-end-of-the-turn), [Auto units and enemy fire](#auto-units-and-enemy-fire)
 - **[Commanding units](#commanding-units)**: [Behavior panel](#behavior-panel), [Control groups](#control-groups), [Cursor reasons](#cursor-reasons), [Units under an aircraft](#units-under-an-aircraft), [Unit cycle buttons](#unit-cycle-buttons), [Follow](#follow), [Shift waypoints](#shift-waypoints), [Queued moves](#queued-moves), [Move units button](#move-units-button), [Turrets back on sentry](#turrets-back-on-sentry), [Stop button for turrets](#stop-button-for-turrets), [Sentry fire at buildings](#sentry-fire-at-buildings), [Fast computer turns](#fast-computer-turns)
-- **[Map markers and displays](#map-markers-and-displays)**: [Displays dialog](#displays-dialog), [Range circles for all units](#range-circles-for-all-units), [Mark buildings that are off and debris](#mark-buildings-that-are-off-and-debris), [Mark upgradable buildings and units, and idle builders](#mark-upgradable-buildings-and-units-and-idle-builders), [Units in enemy range blink](#units-in-enemy-range-blink), [Remembered enemy buildings and mines](#remembered-enemy-buildings-and-mines), [Danger at the stop](#danger-at-the-stop), [Under attack marks](#under-attack-marks), [Wasted production markers](#wasted-production-markers), [Storage bars](#storage-bars), [Auto badge](#auto-badge), [Sentry badge](#sentry-badge), [Build countdown](#build-countdown), [Grid line emphasis](#grid-line-emphasis), [Overlay colors](#overlay-colors), [Clear survey numbers](#clear-survey-numbers), [Survey toggle key](#survey-toggle-key), [Remember display buttons](#remember-display-buttons)
+- **[Map markers and displays](#map-markers-and-displays)**: [Displays dialog](#displays-dialog), [Range circles for all units](#range-circles-for-all-units), [Mark buildings that are off and debris](#mark-buildings-that-are-off-and-debris), [Mark upgradable buildings and units, and idle builders](#mark-upgradable-buildings-and-units-and-idle-builders), [Units in enemy range blink](#units-in-enemy-range-blink), [Remembered enemy buildings and mines](#remembered-enemy-buildings-and-mines), [Danger at the stop](#danger-at-the-stop), [Under attack marks](#under-attack-marks), [Wasted production markers](#wasted-production-markers), [Storage bars](#storage-bars), [Auto badge](#auto-badge), [Sentry badge](#sentry-badge), [Build countdown](#build-countdown), [Grid line emphasis](#grid-line-emphasis), [Overlay colors](#overlay-colors), [Survey numbers](#survey-numbers), [Survey toggle key](#survey-toggle-key), [Remember display buttons](#remember-display-buttons)
 - **[Reports and warnings](#reports-and-warnings)**: [Turn overview](#turn-overview), [Economy report](#economy-report), [Idle cost](#idle-cost), [Message turns](#message-turns), [Message log filter](#message-log-filter), [Lead change messages](#lead-change-messages), [Warnings](#warnings), [End turn checklist](#end-turn-checklist), [Research details](#research-details), [Default research topic](#default-research-topic), [Points and Turns buttons](#points-and-turns-buttons)
 - **[Settings and keys](#settings-and-keys)**: [More Preferences](#more-preferences), [Controls dialog](#controls-dialog), [Keys dialog](#keys-dialog), [Key list](#key-list), [Mouse wheel in menus](#mouse-wheel-in-menus), [Drag the map with the middle button](#drag-the-map-with-the-middle-button)
 - **[Computer players](#computer-players)**: [How computer players use the land and their gold](#how-computer-players-use-the-land-and-their-gold), [AI screen](#ai-screen), [AI economy](#ai-economy), [AI research](#ai-research), [AI settings for each computer player](#ai-settings-for-each-computer-player), [Level of each computer player (per-team AI difficulty)](#level-of-each-computer-player-per-team-ai-difficulty), [AI strategies in a running game](#ai-strategies-in-a-running-game)
@@ -1265,8 +1265,9 @@ before.
 Watch computer turns (`watch_ai`, on by default, Controls, Moves) switches the two rows above on and off together,
 without changing them: off, the computer turns run fast all the way through. The Watch and Fast buttons of the top bar,
 left of Move (`ai_turn_buttons`, Controls, Panel buttons, on by default, not in network games), switch Watch computer
-turns and Fast computer turns, also in the middle of a computer turn: they act at once. A button is drawn pressed, with
-a green caption, while its switch is on, and a message says the new state. The keys `hotkey_watch_ai` (F11) and
+turns and Fast computer turns, also in the middle of a computer turn: they act at once. While its switch is on a button
+looks like the display buttons (Survey, Hits) when they are on, with a green frame and a light caption with a green
+shadow, and a message says the new state. The keys `hotkey_watch_ai` (F11) and
 `hotkey_fast_ai` (Insert) of the Keys dialog (Actions page) do the same. To make room the Move and Tasks buttons are a
 little narrower.
 
@@ -1291,12 +1292,13 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Map markers | Idle Engineers [color] | `mark_idle_engineers` (0) | the same for engineers |
 | Map markers | Idle Surveyors [color] | `mark_idle_surveyors` (0) | the same for surveyors that are not on auto survey |
 | Map markers | Grid Lines | `grid_emphasis` (0) | the grid lines that are emphasized while the Grid button is on: Off, Even, Odd, see Grid line emphasis |
-| Map markers | Clear survey numbers | `clear_survey_numbers` (1) | the amounts of the survey display as large numbers in the color of the cargo, see Clear survey numbers |
-| Map markers | Build countdown | `build_countdown` (1) | the turns a building under construction still needs, in the lower right of its site, see Build countdown |
+| Map markers | Survey numbers | `clear_survey_numbers` (1) | the style of the amounts in the survey display: Original, Ring or Corner, see Survey numbers |
+| Map markers | Build countdown [color] | `build_countdown` (1) | the turns a building under construction, or the unit that a factory builds, still needs, in the lower right corner, see Build countdown |
 | Map markers | Strategic view | `strategic_view` (1) | zoomed far out, units are symbols instead of tiny pictures, see Strategic view |
 | Status marks | Ranges on grid lines | `range_grid_lines` (0) | weapon and scan ranges as outlines along the grid lines instead of circles, see Range circles for all units |
 | Status marks | Auto badge [color] | `auto_badge` (1) | a small A on your units that are on auto, see Auto badge |
-| Status marks | Sentry badge [color] | `sentry_badge` (1) | a small U, B or S on your units and turrets on sentry, see Sentry badge |
+| Status marks | Sentry badge [color] | `sentry_badge` (1) | a small U, B or UB on your units and turrets on sentry, see Sentry badge |
+| Status marks | Sentry U on turrets | `sentry_badge_turret_u` (0) | the U on turrets that fire at units only too (needs Sentry badge) |
 | Status marks | Ignored badge [color] | `ignored_badge` (1) | a small i on units and buildings you marked as ignored, see Unit cycle buttons |
 | Status marks | Draw auto area [color] | `auto_area_draw` (1) | the rectangle of the work area of the selected auto unit, yellow unless another color is picked (`color_auto_area`), see Auto unit areas |
 | Status marks | Follow line [color] | `follow_line` (1) | the thin line from the selected follower to the unit it follows, yellow unless another color is picked (`color_follow_line`), see Follow (not in network games) |
@@ -1310,7 +1312,7 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Enemies | Remember mines | `fog_memory_mines` (0) | the same for enemy mines that you detected |
 | Enemies | Danger at the stop | `stop_danger` (0) | how much damage known enemies can do to the selected unit where its move ends this turn, see Danger at the stop |
 | Storage marks | Lost production X | `mark_lost_production` (1) | an X per cargo that a mining station loses, see Wasted production markers |
-| Storage marks | Full storage badge | `mark_full_storage` (1) | a FULL badge on storage buildings of a complex with a full store |
+| Storage marks | Full storage badge [color] | `mark_full_storage` (1) | a FULL badge on storage buildings of a complex with a full store |
 | Storage marks | Storage bars: buildings [color] | `storage_bar_buildings` (0) | a bar along the left edge of storages and mining stations, see Storage bars (the color button is dimmed while Bars in cargo colors is on) |
 | Storage marks | Storage bars: units [color] | `storage_bar_units` (0) | a bar on units that carry cargo (the color button is dimmed while Bars in cargo colors is on) |
 | Storage marks | Bars in cargo colors | `storage_bar_cargo_colors` (0) | the bars take the color of what is stored instead of the colors of the two rows above, see Storage bars |
@@ -1383,7 +1385,7 @@ by default, which keeps the original look. The settings are `mark_off_buildings`
 
 A Debris switch does the same in blue for debris that still holds material, so that it is easy to see where a
 bulldozer can scavenge. The setting is `mark_rubble`. With it, Debris Value shows how much material each piece of
-debris holds, in blue inside a dark circle with a blue ring on its upper left square, the size of a big survey marker,
+debris holds, in blue with a dark outline inside an open blue ring on its upper left square, the size of a big survey marker,
 when zoomed in as far as the survey display shows its numbers. A survey marker with a value on the same square wins
 while the survey display is on; the empty circle that the survey display puts on surveyed squares without resources is
 replaced by the debris circle. Debris Value is dimmed while Debris is off; its setting is
@@ -1481,10 +1483,10 @@ middle) and a gold X for gold (lower right). The marks only show for cargo that 
 that is drained every turn does not mark the stations that fill it.
 
 With Full storage badge (`mark_full_storage`, on by default) every storage building of a complex whose store of one
-cargo is full gets a small FULL badge along the bottom edge of its picture, in the color of that cargo: a grey box
-for material stores, a green one for fuel tanks and a gold one for gold vaults. Unlike the X marks the badge shows
-whenever the store is full, whether or not anything is lost this turn, so you can see at a glance which stores of a
-complex are backed up. Both switches only change the display; they are in the Displays dialog (Status marks) with the other marks.
+cargo is full gets a small black box with the word FULL in the lower left corner of its square. Its color is Full
+storage badge (`color_full_storage`, red by default). Unlike the X marks the badge shows whenever the store is full,
+whether or not anything is lost this turn, so you can see at a glance which stores of a complex are backed up. Both
+switches only change the display; they are in the Displays dialog (Storage marks) with the other marks of the stores.
 
 ### Storage bars
 
@@ -1497,7 +1499,7 @@ Storage, set by the color button of its row (`color_storage_buildings`, blue by 
 
 A mining station shows the bar of the cargo that Mining bars (`storage_bar_mining`) picks: Material, Fuel or Gold, in
 the Building Storage color, or All three (the default), three thin bars side by side for material, fuel and gold, left
-to right, in fixed colors that are the colors of the FULL badges (grey for material, green for fuel, gold for gold) and
+to right, in fixed colors (grey for material, green for fuel, gold for gold) that
 do not follow the color button. In the Displays dialog the Mining bars row steps through the four choices; in
 `settings.json` the values are 0 to 3.
 
@@ -1528,7 +1530,9 @@ row (`color_auto_badge`, white by default). The switch is in the Displays dialog
 
 With Sentry badge (`sentry_badge`, on by default, Displays, Status marks) your units and turrets on sentry that can
 fire get a small letter at the bottom left of their picture, next to the Auto and ignored badges (#260): U when they
-fire at units only (the plain sentry), B for buildings only and S for both (Building attack button). The color is
+fire at units only (the plain sentry), B for buildings only and UB for both (Building attack button). The letter has the
+size of the turns left on factories. For turrets U is the normal state, so there it is left out unless Sentry U on
+turrets (`sentry_badge_turret_u`, off by default) is on; a turret that is not on sentry has no letter either. The color is
 Sentry Badge (`color_sentry_badge`, green by default). Like the Auto badge it is left out where a square is smaller
 than 16 pixels.
 
@@ -1536,6 +1540,10 @@ than 16 pixels.
 
 With Build countdown (`build_countdown`, Displays, on by default), a building under construction shows the turns it
 still needs as a small number in the lower right corner of its site (2x2 tapes and the squares engineers build on).
+A factory of yours (vehicle plants, air plant, shipyard, training hall) shows the turns until the unit that it builds is
+ready in the same place. The number of a stopped build stays as it is until the build goes on, and a finished unit that
+waits in its factory has none. It is left out where a square is smaller than 16 pixels. The color is Build countdown
+(`color_build_countdown`, red-orange by default, so that it is not taken for a survey number).
 
 ### Strategic view
 
@@ -1606,20 +1614,29 @@ edited by hand to use any color of the palette:
 | `color_range_enemy_ground` | 43 (deep red) | the same for the enemy units you can see |
 | `color_range_enemy_air` | 45 (purple) | |
 | `color_range_enemy_scan` | 51 (teal blue) | |
+| `color_full_storage` | 1 (red) | the FULL box of full stores |
+| `color_build_countdown` | 7 (red-orange) | the turns left on building sites and factories |
 
 The 32 colors of the grid are all from the part of the palette that is the same on every planet: the planets replace
 the entries 64 to 159 and color cycle parts of 9 to 31 and 96 to 127, so the entries 0 to 8, 32 to 63 and 160 to 255
 are fixed. An index that is typed into `settings.json` from the other ranges looks different on each planet.
 
-### Clear survey numbers
+### Survey numbers
 
 The numbers of the survey display (the amount of material, fuel or gold on a surveyed square) are small and part of the
-marker picture. With Clear survey numbers (`clear_survey_numbers`, Displays, Map markers; on by default) squares that are at
-least 32 pixels wide show the amount as a large number on a dark disc with a ring, in the color of the cargo: material tan,
-fuel green, gold yellow (the colors of the bars of mining stations, see Storage bars). The squares that are surveyed
-and hold nothing keep the empty circle of the original markers, and so do the markers where the squares are smaller than
-32 pixels (zoomed out), where there is no room for a number. With the switch off the survey display looks as in the
-original game.
+marker picture in the original game. Survey numbers (`clear_survey_numbers`, Displays, Map markers) offers three styles:
+
+| Style | Value | What a square with resources shows |
+|---|---|---|
+| Original | 0 | the markers of the original game |
+| Ring | 1 (default) | a large number with a dark outline in an open ring in the middle of the square |
+| Corner | 2 | a thin ring in the middle, and a small number on black in the lower right corner, in the size of the turns left on factories (see Build countdown) |
+
+Ring and Corner are drawn in the color of the cargo: material tan, fuel green, gold yellow (the colors of the bars of
+mining stations, see Storage bars), and the unit or building on the square stays visible. Where a building site or a
+factory shows its turns left in the same corner, the number of the Corner style stands above them. The squares that are
+surveyed and hold nothing keep the empty circle of the original markers. Where the squares are 16 pixels wide or less
+(zoomed out) there is no room for a number, and the small markers of the original game are drawn in every style.
 
 ### Survey toggle key
 

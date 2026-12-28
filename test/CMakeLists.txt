@@ -61,6 +61,8 @@ add_executable(
     ../src/buildingsetlayout.cpp
     factorystate.cpp
     ../src/factorystate.cpp
+    buttonpicture.cpp
+    ../src/buttonpicture.cpp
     researchcost.cpp
     ../src/researchcost.cpp
     researchbalance.cpp
@@ -200,6 +202,7 @@ if(NOT MAX_ENABLE_LTO)
 	    game/elimination.cpp
 	    game/enemyrange.cpp
 	    game/buildwait.cpp
+	    game/mapmarks.cpp
 	    game/fillarrival.cpp
 	    game/fogmemory.cpp
 	    game/grouporders.cpp

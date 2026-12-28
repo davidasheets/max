@@ -64,6 +64,8 @@ enum OverlayColorIndex : int32_t {
     OVERLAY_COLOR_RANGE_ENEMY_SCAN,
     OVERLAY_COLOR_IGNORED_BADGE,
     OVERLAY_COLOR_SENTRY_BADGE,
+    OVERLAY_COLOR_BUILD_COUNTDOWN,
+    OVERLAY_COLOR_FULL_STORAGE,
     OVERLAY_COLOR_COUNT
 };
 
@@ -98,7 +100,12 @@ inline constexpr std::array<OverlayColor, OVERLAY_COLOR_COUNT> ColorPalette_Over
     {"color_range_enemy_air", 45},
     {"color_range_enemy_scan", 51},
     {"color_ignored_badge", COLOR_YELLOW}, /* the i on ignored units (item 262) */
-    {"color_sentry_badge", COLOR_GREEN},   /* the U, B or S on units and turrets on sentry (item 260) */
+    {"color_sentry_badge", COLOR_GREEN},   /* the U, B or UB on units and turrets on sentry (item 260) */
+    /* The turns left on building sites and factories. Of the colors on offer red orange is the farthest from the tan,
+     * green and yellow of the survey numbers, which can stand on the same square; the blues are too dark on concrete.
+     */
+    {"color_build_countdown", COLOR_RED_ORANGE},
+    {"color_full_storage", COLOR_RED}, /* the FULL badge of the stores */
 }};
 
 /* The colors on offer, 32 bright and distinct palette indices: pure and warm colors first, then greens, blues and

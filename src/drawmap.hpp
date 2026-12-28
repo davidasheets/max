@@ -22,6 +22,8 @@
 #ifndef DRAWMAP_HPP
 #define DRAWMAP_HPP
 
+#include <string_view>
+
 #include "gnw.h"
 #include "point.hpp"
 #include "unitinfogroup.hpp"
@@ -80,6 +82,8 @@ UnitInfo* DrawMap_FindLosingCargoUnit(UnitInfo* selected);
 int32_t DrawMap_CountLosingCargoUnits();
 int32_t DrawMap_GetLosingCargoIndex(UnitInfo* unit);
 void DrawMap_RenderAirShadow(UnitInfoGroup* group, UnitInfo* unit);
+/* the FULL badge of a store that is full, drawn after all buildings so that no shadow of a neighbour falls on it */
+void DrawMap_RenderFullStorageMark(UnitInfoGroup* group, UnitInfo* unit);
 void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode = true);
 void DrawMap_RenderUnits();
 void DrawMap_RenderMapTiles(DrawMapBuffer* drawmap, bool display_button_grid);
@@ -88,12 +92,36 @@ void DrawMap_RenderSurveyDisplay(DrawMapBuffer* drawmap);
  * and the survey display shows a marker with a value.
  */
 void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed);
-/* the clear style of the survey numbers (item 134): the amount of the square \p value in the color \p color on a dark
- * disc with a ring, centered on the square; for the zoom levels where the markers of the original game show a number
- * (more than 16 pixels per square)
+/* a ring that is open inside in the main map window, cut off at the edges of the map */
+void DrawMap_RenderRing(WindowInfo* window, int32_t ulx, int32_t uly, int32_t diameter, int32_t ring_width,
+                        uint8_t color);
+/* the clear style of the survey numbers (item 134): the amount of the square \p value with a dark outline in an open
+ * ring, both in the color \p color, centered on the square; for the zoom levels where the markers of the original game
+ * show a number (more than 16 pixels per square)
  */
 constexpr int32_t DRAWMAP_CLEAR_SURVEY_MIN_ZOOM{17};
 void DrawMap_RenderSurveyNumber(WindowInfo* window, int32_t grid_x, int32_t grid_y, int32_t value, uint8_t color);
+/* the same with a thin ring and the number small on a black box in the lower right corner of the square, or above the
+ * turns left when a building site or a factory shows them there
+ */
+void DrawMap_RenderSurveyCornerNumber(WindowInfo* window, int32_t grid_x, int32_t grid_y, int32_t value, uint8_t color);
+/* A small number that ends left of \p lrx and above \p lry, every pixel of its digits \p scale pixels wide: on a black
+ * box that is one pixel larger than the number, or with a black outline. Nothing is drawn outside of \p clip and the
+ * map.
+ */
+void DrawMap_RenderCornerNumber(WindowInfo* window, int32_t value, int32_t lrx, int32_t lry, int32_t scale,
+                                uint8_t color, bool has_box, const Rect& clip);
+/* The letters of the sentry badge for a unit of the player on sentry: U fires at units, B at buildings, UB at both,
+ * empty for none. U is the normal state of a turret, there it is left out unless \p has_turret_u.
+ */
+[[nodiscard]] std::string_view DrawMap_GetSentryLetters(UnitInfo* unit, bool has_turret_u);
+/* The badge of a full store: FULL in small letters on a black box with a thin frame, in the lower left corner of the
+ * square of the building, right of its storage bars (\p left_inset pixels). It never leaves the square.
+ */
+void DrawMap_RenderFullBadge(WindowInfo* window, int32_t square_ulx, int32_t square_uly, int32_t square_size,
+                             int32_t left_inset, uint8_t color, const Rect& clip);
+/* whether the turns left (Build countdown) stand in the lower right corner of the square */
+[[nodiscard]] bool DrawMap_HasCountdownInCorner(int32_t grid_x, int32_t grid_y);
 void DrawMap_RedrawDirtyZones();
 bool DrawMap_IsInsideBounds(Rect* bounds);
 void DrawMap_ClearDirtyZones();
@@ -103,6 +131,11 @@ void DrawMap_ClearDirtyZones();
  */
 bool DrawMap_IsIdleBuilder(UnitInfo* unit);
 bool DrawMap_IsWaitingForOrders(UnitInfo* unit);
+
+/* The turns that the building site (the tape of a constructor, an engineer) or the factory \p unit of the player still
+ * needs for what it builds, 0 when it builds nothing or has finished. A stopped build keeps its turns.
+ */
+[[nodiscard]] int32_t DrawMap_GetBuildTurnsLeft(const UnitInfo* unit);
 
 /* A building of the player whose popup menu offers the Start button (switched off, stopped or not running). */
 bool DrawMap_IsBuildingOff(UnitInfo* unit);

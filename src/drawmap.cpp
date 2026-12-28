@@ -37,6 +37,7 @@
 #include "complex.hpp"
 #include "constructorblocks.hpp"
 #include "enemyrange.hpp"
+#include "factorystate.hpp"
 #include "fogmemory.hpp"
 #include "game_manager.hpp"
 #include "gfx.hpp"
@@ -102,6 +103,7 @@ static void DrawMap_RenderMarker(UnitInfoGroup* group, UnitInfo* unit, Color col
 static void DrawMap_RenderUpgradeArrow(UnitInfoGroup* group, UnitInfo* unit);
 static void DrawMap_RenderTargetMark(UnitInfoGroup* group, UnitInfo* unit);
 static void DrawMap_RenderCargoMarks(UnitInfoGroup* group, UnitInfo* unit);
+static void DrawMap_RenderUnitSelector(UnitInfoGroup* group, UnitInfo* unit);
 static void DrawMap_DrawGridLineVertical(WindowInfo* window, const Rect& pixel_bounds, int32_t x, int32_t y1,
                                          int32_t y2, uint8_t color, bool dotted);
 static void DrawMap_DrawGridLineHorizontal(WindowInfo* window, const Rect& pixel_bounds, int32_t y, int32_t x1,
@@ -142,6 +144,7 @@ static constexpr int32_t DrawMap_ColorCargoMaterial{0xA2};
 static int32_t DrawMap_StorageBarMining{3};
 static bool DrawMap_AutoBadge;
 static bool DrawMap_BuildCountdown{true};
+static int32_t DrawMap_ColorBuildCountdown{COLOR_RED_ORANGE};
 static std::map<uint32_t, int32_t> DrawMap_BuildCountdownStates;
 static int32_t DrawMap_ColorStorageBuildings{3};
 static int32_t DrawMap_ColorStorageUnits{241};
@@ -149,8 +152,10 @@ static int32_t DrawMap_ColorAutoBadge{44};
 /* item 262: the "i" badge of the ignored units */
 static bool DrawMap_IgnoredBadge{true};
 static int32_t DrawMap_ColorIgnoredBadge{COLOR_YELLOW};
-/* item 260: the U, B or S badge of the units and turrets of the player on sentry */
+/* item 260: the U, B or UB badge of the units and turrets of the player on sentry */
 static bool DrawMap_SentryBadge{true};
+/* the U on turrets too, that is their normal state */
+static bool DrawMap_SentryBadgeTurretU{false};
 static int32_t DrawMap_ColorSentryBadge{COLOR_GREEN};
 
 /* The "mark_in_selected_enemy_range" and "mark_in_enemy_range" preferences: units of the player that the selected enemy
@@ -183,6 +188,7 @@ static bool DrawMap_FlashRubble;
  */
 static bool DrawMap_MarkLostProduction;
 static bool DrawMap_MarkFullStorage;
+static int32_t DrawMap_ColorFullStorage{COLOR_RED};
 /* set when the resources of a complex were recomputed, the marks of its buildings are drawn again */
 static bool DrawMap_CargoMarkersDirty;
 
@@ -1102,10 +1108,8 @@ static int32_t DrawMap_GetLeftInset(UnitInfo* unit) {
 }
 
 /* a unit of the player on the map that is an auto unit, as far as the switch wants it badged */
-/* item 171: remaining turns for a building currently under construction (LRGTAPE for 2x2 constructor sites, ENGINEER
- * for 1x1 engineer sites) */
-static int32_t DrawMap_GetBuildCountdownTurns(const UnitInfo* unit) {
-    if (!DrawMap_BuildCountdown || unit == nullptr) {
+int32_t DrawMap_GetBuildTurnsLeft(const UnitInfo* unit) {
+    if (unit == nullptr) {
         return 0;
     }
 
@@ -1113,6 +1117,8 @@ static int32_t DrawMap_GetBuildCountdownTurns(const UnitInfo* unit) {
 
     if (unit->GetUnitType() == LRGTAPE) {
         builder = unit->GetParent();
+    } else if (FactoryState_IsFactoryType(unit->GetUnitType())) {
+        builder = unit;
     } else if (unit->GetUnitType() == ENGINEER ||
                (unit->GetUnitType() == CONSTRCT &&
                 unit->x == unit->grid_x * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2 &&
@@ -1153,6 +1159,11 @@ static int32_t DrawMap_GetBuildCountdownTurns(const UnitInfo* unit) {
     return (builder->build_time + rate - 1) / rate;
 }
 
+/* item 171: the number on the unit, 0 for none */
+static int32_t DrawMap_GetBuildCountdownTurns(const UnitInfo* unit) {
+    return DrawMap_BuildCountdown ? DrawMap_GetBuildTurnsLeft(unit) : 0;
+}
+
 static void DrawMap_UpdateBuildCountdowns(bool switched) {
     if (!DrawMap_BuildCountdown && DrawMap_BuildCountdownStates.empty()) {
         return;
@@ -1160,9 +1171,16 @@ static void DrawMap_UpdateBuildCountdowns(bool switched) {
 
     std::map<uint32_t, int32_t> states;
 
-    for (auto* list : {&UnitsManager_GroundCoverUnits, &UnitsManager_MobileLandSeaUnits}) {
+    for (auto* list :
+         {&UnitsManager_GroundCoverUnits, &UnitsManager_MobileLandSeaUnits, &UnitsManager_StationaryUnits}) {
         for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
             UnitInfo* unit = it->Get();
+
+            /* of the buildings only the factories build */
+            if (list == &UnitsManager_StationaryUnits && !FactoryState_IsFactoryType(unit->GetUnitType())) {
+                continue;
+            }
+
             const int32_t turns = DrawMap_GetBuildCountdownTurns(unit);
             const auto old = DrawMap_BuildCountdownStates.find(unit->GetId());
             const int32_t old_turns = old == DrawMap_BuildCountdownStates.end() ? 0 : old->second;
@@ -1193,10 +1211,31 @@ static bool DrawMap_HasIgnoredBadge(UnitInfo* unit) {
            IgnoredUnits_IsIgnored(unit);
 }
 
-static bool DrawMap_HasSentryBadge(UnitInfo* unit) {
-    return DrawMap_SentryBadge && unit->team == GameManager_PlayerTeam && unit->hits > 0 &&
-           unit->IsOnSentry() && unit->GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0 &&
-           !(unit->flags & GROUND_COVER);
+std::string_view DrawMap_GetSentryLetters(UnitInfo* unit, bool has_turret_u) {
+    if (unit->team != GameManager_PlayerTeam || unit->hits <= 0 || !unit->IsOnSentry() ||
+        unit->GetBaseValues()->GetAttribute(ATTRIB_ATTACK) <= 0 || (unit->flags & GROUND_COVER)) {
+        return "";
+    }
+
+    switch (SentryFire_GetMode(unit)) {
+        case SENTRY_MODE_BUILDINGS: {
+            return "B";
+        }
+
+        case SENTRY_MODE_BOTH: {
+            return "UB";
+        }
+
+        default: {
+            /* the normal state of a turret */
+            return (unit->flags & STATIONARY) && !has_turret_u ? "" : "U";
+        }
+    }
+}
+
+/* the letters as the switches want them, empty for none */
+static std::string_view DrawMap_GetShownSentryLetters(UnitInfo* unit) {
+    return DrawMap_SentryBadge ? DrawMap_GetSentryLetters(unit, DrawMap_SentryBadgeTurretU) : "";
 }
 
 static uint64_t DrawMap_GetStorageMarkState(UnitInfo* unit, DrawMap_ComplexCargo* cache) {
@@ -1220,10 +1259,9 @@ static uint64_t DrawMap_GetStorageMarkState(UnitInfo* unit, DrawMap_ComplexCargo
     }
 
     /* the sentry badge and its letter (bits 33 to 35) */
-    if (DrawMap_HasSentryBadge(unit) && DrawMap_GetStatusMarkTileSize() >= DrawMap_StatusMarkMinTileSize) {
-        const SentryFireMode mode = SentryFire_GetMode(unit);
-
-        state |= uint64_t{mode == SENTRY_MODE_BUILDINGS ? 2u : mode == SENTRY_MODE_BOTH ? 4u : 1u} << 33;
+    if (const std::string_view letters = DrawMap_GetShownSentryLetters(unit);
+        !letters.empty() && DrawMap_GetStatusMarkTileSize() >= DrawMap_StatusMarkMinTileSize) {
+        state |= uint64_t{letters == "B" ? 2u : letters == "UB" ? 4u : 1u} << 33;
     }
 
     return state;
@@ -1318,6 +1356,7 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const bool mark_in_range = mark_in_selected_enemy_range || mark_in_enemy_range || mark_hidden_in_enemy_range;
     const bool mark_lost_production = ResourceManager_GetSettings()->GetNumericValue("mark_lost_production") != 0;
     const bool mark_full_storage = ResourceManager_GetSettings()->GetNumericValue("mark_full_storage") != 0;
+    const int32_t color_full_storage = read_color("color_full_storage");
     const bool storage_bar_buildings = ResourceManager_GetSettings()->GetNumericValue("storage_bar_buildings") != 0;
     const bool storage_bar_units = ResourceManager_GetSettings()->GetNumericValue("storage_bar_units") != 0;
     const bool storage_bar_cargo_colors =
@@ -1326,15 +1365,20 @@ void DrawMap_UpdateOffBuildingMarkers() {
         std::clamp<int32_t>(ResourceManager_GetSettings()->GetNumericValue("storage_bar_mining", 3), 0, 3);
     const bool auto_badge = ResourceManager_GetSettings()->GetNumericValue("auto_badge", 1) != 0;
     const bool build_countdown = ResourceManager_GetSettings()->GetNumericValue("build_countdown", 1) != 0;
-    const bool countdown_switched = build_countdown != DrawMap_BuildCountdown;
+    const int32_t color_build_countdown = read_color("color_build_countdown");
+    const bool countdown_switched =
+        build_countdown != DrawMap_BuildCountdown || color_build_countdown != DrawMap_ColorBuildCountdown;
     const int32_t color_storage_buildings = read_color("color_storage_buildings");
     const int32_t color_storage_units = read_color("color_storage_units");
     const int32_t color_auto_badge = read_color("color_auto_badge");
     const bool ignored_badge = ResourceManager_GetSettings()->GetNumericValue("ignored_badge", 1) != 0;
     const int32_t color_ignored_badge = read_color("color_ignored_badge");
     const bool sentry_badge = ResourceManager_GetSettings()->GetNumericValue("sentry_badge", 1) != 0;
+    const bool sentry_badge_turret_u =
+        ResourceManager_GetSettings()->GetNumericValue("sentry_badge_turret_u", 0) != 0;
     const int32_t color_sentry_badge = read_color("color_sentry_badge");
     const bool storage_switched = ignored_badge != DrawMap_IgnoredBadge || sentry_badge != DrawMap_SentryBadge ||
+                                  sentry_badge_turret_u != DrawMap_SentryBadgeTurretU ||
                                   color_sentry_badge != DrawMap_ColorSentryBadge ||
                                   color_ignored_badge != DrawMap_ColorIgnoredBadge ||
         storage_bar_buildings != DrawMap_StorageBarBuildings || storage_bar_units != DrawMap_StorageBarUnits ||
@@ -1361,6 +1405,7 @@ void DrawMap_UpdateOffBuildingMarkers() {
         mark_idle_constructors != DrawMap_MarkIdleConstructors || mark_idle_engineers != DrawMap_MarkIdleEngineers ||
         mark_idle_surveyors != DrawMap_MarkIdleSurveyors ||
         mark_lost_production != DrawMap_MarkLostProduction || mark_full_storage != DrawMap_MarkFullStorage ||
+        color_full_storage != DrawMap_ColorFullStorage ||
         (DrawMap_CargoMarkersDirty && (mark_lost_production || mark_full_storage)) ||
         (DrawMap_UpgradeMarkersDirty && (mark_upgradable_buildings || mark_upgradable_units));
     bool redraw = false;
@@ -1395,17 +1440,20 @@ void DrawMap_UpdateOffBuildingMarkers() {
     DrawMap_MarkIdleSurveyors = mark_idle_surveyors;
     DrawMap_MarkLostProduction = mark_lost_production;
     DrawMap_MarkFullStorage = mark_full_storage;
+    DrawMap_ColorFullStorage = color_full_storage;
     DrawMap_StorageBarBuildings = storage_bar_buildings;
     DrawMap_StorageBarUnits = storage_bar_units;
     DrawMap_StorageBarCargoColors = storage_bar_cargo_colors;
     DrawMap_StorageBarMining = storage_bar_mining;
     DrawMap_AutoBadge = auto_badge;
     DrawMap_BuildCountdown = build_countdown;
+    DrawMap_ColorBuildCountdown = color_build_countdown;
     DrawMap_ColorStorageBuildings = color_storage_buildings;
     DrawMap_ColorStorageUnits = color_storage_units;
     DrawMap_ColorAutoBadge = color_auto_badge;
     DrawMap_IgnoredBadge = ignored_badge;
     DrawMap_SentryBadge = sentry_badge;
+    DrawMap_SentryBadgeTurretU = sentry_badge_turret_u;
     DrawMap_ColorSentryBadge = color_sentry_badge;
     DrawMap_ColorIgnoredBadge = color_ignored_badge;
 
@@ -2156,6 +2204,62 @@ void DrawMap_RenderAirShadow(UnitInfoGroup* group, UnitInfo* unit) {
     }
 }
 
+void DrawMap_RenderFullBadge(WindowInfo* window, int32_t square_ulx, int32_t square_uly, int32_t square_size,
+                             int32_t left_inset, uint8_t color, const Rect& clip) {
+    /* F, U, L and L, the narrow ones are for small squares */
+    static constexpr uint8_t wide_letters[4][5] = {
+        {0xF, 0x8, 0xE, 0x8, 0x8}, {0x9, 0x9, 0x9, 0x9, 0x6}, {0x8, 0x8, 0x8, 0x8, 0xF}, {0x8, 0x8, 0x8, 0x8, 0xF}};
+    static constexpr uint8_t narrow_letters[4][5] = {
+        {0x7, 0x4, 0x6, 0x4, 0x4}, {0x5, 0x5, 0x5, 0x5, 0x7}, {0x4, 0x4, 0x4, 0x4, 0x7}, {0x4, 0x4, 0x4, 0x4, 0x7}};
+    constexpr int32_t letter_count = 4;
+    constexpr int32_t letter_height = 5;
+
+    const bool is_narrow = square_size < 28;
+    const int32_t letter_width = is_narrow ? 3 : 4;
+    const int32_t scale = std::max(1, square_size / GFX_MAP_TILE_SIZE);
+    /* from the edge of the box to the letters: the frame of one pixel and the black around the letters */
+    const int32_t padding = is_narrow ? 1 : (square_size < 44 ? 2 : 3);
+    const int32_t stride = (letter_width + 1) * scale;
+    const int32_t text_width = letter_count * stride - scale;
+    const int32_t text_height = letter_height * scale;
+    const int32_t width = text_width + 2 * padding;
+    const int32_t height = text_height + 2 * std::max(padding, 2);
+    const int32_t margin = is_narrow ? 0 : DrawMap_StatusMarkMargin;
+
+    /* right of the storage bars, but never beyond the square */
+    const int32_t ulx = square_ulx + std::max(0, std::min(margin + left_inset, square_size - width));
+    const int32_t uly = square_uly + square_size - margin - height;
+
+    const auto is_letter = [&](int32_t x, int32_t y) {
+        if (x < 0 || y < 0 || x >= text_width || y >= text_height || x % stride >= letter_width * scale) {
+            return false;
+        }
+
+        const auto& letter = is_narrow ? narrow_letters[x / stride] : wide_letters[x / stride];
+
+        return ((letter[y / scale] >> (letter_width - 1 - (x % stride) / scale)) & 1) != 0;
+    };
+
+    const int32_t left = std::max({ulx, clip.ulx, 0});
+    const int32_t top = std::max({uly, clip.uly, 0});
+    const int32_t right =
+        std::min({ulx + width, square_ulx + square_size, clip.lrx, static_cast<int32_t>(WindowManager_MapWidth)});
+    const int32_t bottom = std::min({uly + height, clip.lry, static_cast<int32_t>(WindowManager_MapHeight)});
+
+    for (int32_t y = top; y < bottom; ++y) {
+        uint8_t* line = &window->buffer[y * window->width];
+
+        for (int32_t x = left; x < right; ++x) {
+            /* the smallest box has no room for a frame at its sides */
+            const bool is_frame =
+                y == uly || y == uly + height - 1 || (!is_narrow && (x == ulx || x == ulx + width - 1));
+
+            line[x] = is_frame || is_letter(x - ulx - padding, y - uly - (height - text_height) / 2) ? color
+                                                                                                     : COLOR_BLACK;
+        }
+    }
+}
+
 /* The X marks of lost production and the FULL badges of item 48, both along the bottom edge of the picture, kept to
  * the dirty zone being drawn and with a black outline, like the upgrade arrow. The X marks are about a fifth of a
  * square wide and are left out where a square is too small for them to be recognized.
@@ -2243,72 +2347,28 @@ static void DrawMap_RenderCargoMarks(UnitInfoGroup* group, UnitInfo* unit) {
             }
         }
 
-    } else if (DrawMap_HasFullStorageMark(unit)) {
-        /* the FULL badge: a black box with the color of the cargo along the bottom edge of the picture */
-        const ResourceID type = unit->GetUnitType();
-        const int32_t color = type == ADUMP ? 0xA2 : type == FDUMP ? COLOR_GREEN : COLOR_YELLOW;
-        const int32_t badge_height = std::min(unit_size - 2 * DrawMap_CargoMarkMargin, std::max(11, (tile_size * 3) / 4));
+    }
+}
 
-        /* The badge is as wide as the text needs, even if that makes it wider than the unit: the black box with the
-         * yellow text sticks out to both sides of small vaults. */
-        const auto font_index = Text_GetFont();
+void DrawMap_RenderFullStorageMark(UnitInfoGroup* group, UnitInfo* unit) {
+    if (DrawMap_IsStrategicView || DrawMap_GetStatusMarkTileSize() < DrawMap_StatusMarkMinTileSize ||
+        !DrawMap_HasFullStorageMark(unit)) {
+        return;
+    }
 
-        Text_SetFont(Gfx_ZoomLevel >= 42 ? GNW_TEXT_FONT_1 : (Gfx_ZoomLevel >= 24 ? GNW_TEXT_FONT_5 : GNW_TEXT_FONT_2));
-        const int32_t text_width = Text_GetWidth("FULL");
+    const int32_t half_size = DrawMap_GetUnitHalfSize(unit);
+    const int32_t unit_ulx =
+        (((unit->x - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
+    const int32_t unit_uly =
+        (((unit->y - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
 
-        const int32_t badge_width = std::max(unit_size - 2 * DrawMap_CargoMarkMargin, text_width + 2);
-        const int32_t ulx = unit_ulx + (unit_size - badge_width) / 2;
-        const int32_t uly = unit_uly + unit_size - DrawMap_CargoMarkMargin - badge_height;
+    DrawMap_RenderFullBadge(WindowManager_GetWindow(WINDOW_MAIN_MAP), unit_ulx, unit_uly,
+                            (half_size * 2 * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor, DrawMap_GetLeftInset(unit),
+                            static_cast<uint8_t>(DrawMap_ColorFullStorage), *group->GetBounds2());
 
-        Rect text_area;
-        Rect draw_area;
-
-        text_area.ulx = ulx + 1;
-        text_area.uly = uly + 1;
-        text_area.lrx = ulx + badge_width - 1;
-        text_area.lry = uly + badge_height - 1;
-
-        draw_area.ulx = 0;
-        draw_area.uly = 0;
-        draw_area.lrx =
-            ((GameManager_MapWindowDrawBounds.lrx - GameManager_MapWindowDrawBounds.ulx) * GFX_SCALE_DENOMINATOR) /
-            Gfx_MapScalingFactor;
-        draw_area.lry =
-            ((GameManager_MapWindowDrawBounds.lry - GameManager_MapWindowDrawBounds.uly) * GFX_SCALE_DENOMINATOR) /
-            Gfx_MapScalingFactor;
-
-        if (text_area.ulx < text_area.lrx && text_area.uly < text_area.lry) {
-            Text_AutofitTextBox(window->buffer, window->width, "FULL", &text_area, &draw_area,
-                                GNW_TEXT_OUTLINE | color, true);
-            Text_SetFont(font_index);
-        } else {
-            Text_SetFont(font_index);
-        }
-
-        /* the outline of the box, drawn after the text so that the text stays inside */
-        const int32_t left = std::max({ulx, zone->ulx, 0});
-        const int32_t top = std::max({uly, zone->uly, 0});
-        const int32_t right = std::min({ulx + badge_width, zone->lrx, static_cast<int32_t>(WindowManager_MapWidth)});
-        const int32_t bottom = std::min({uly + badge_height, zone->lry, static_cast<int32_t>(WindowManager_MapHeight)});
-
-        for (int32_t y = top; y < bottom; ++y) {
-            uint8_t* line = &window->buffer[y * window->width];
-
-            if (y == top || y == bottom - 1) {
-                for (int32_t x = left; x < right; ++x) {
-                    line[x] = COLOR_BLACK;
-                }
-
-            } else {
-                if (left < right) {
-                    line[left] = COLOR_BLACK;
-                }
-
-                if (right - 1 > left) {
-                    line[right - 1] = COLOR_BLACK;
-                }
-            }
-        }
+    /* the frame of the selected unit stays on top */
+    if (GameManager_SelectedUnit == unit) {
+        DrawMap_RenderUnitSelector(group, unit);
     }
 }
 
@@ -2365,15 +2425,12 @@ static void DrawMap_RenderStorageBars(UnitInfoGroup* group, UnitInfo* unit) {
 static constexpr uint8_t DrawMap_AutoBadgeGlyph[7] = {0x04, 0x0A, 0x11, 0x11, 0x1F, 0x11, 0x11};
 /* item 262: the "i" of the ignored badge */
 static constexpr uint8_t DrawMap_IgnoredBadgeGlyph[7] = {0x04, 0x00, 0x0C, 0x04, 0x04, 0x04, 0x0E};
-/* item 260: U, B and S of the sentry badge (sentry on units, on buildings, on both) */
-static constexpr uint8_t DrawMap_SentryUnitsGlyph[7] = {0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E};
-static constexpr uint8_t DrawMap_SentryBuildingsGlyph[7] = {0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E};
-static constexpr uint8_t DrawMap_SentryBothGlyph[7] = {0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E};
+static constexpr int32_t DrawMap_BadgeGlyphWidth{5};
 
 /* \p slot: 0 at the place of the auto badge, 1 right of it */
 static void DrawMap_RenderBadge(UnitInfoGroup* group, UnitInfo* unit, const uint8_t (&glyph)[7], int32_t slot,
                                 int32_t color) {
-    constexpr int32_t glyph_width = 5;
+    constexpr int32_t glyph_width = DrawMap_BadgeGlyphWidth;
     constexpr int32_t glyph_height = 7;
 
     const int32_t tile_size = DrawMap_GetStatusMarkTileSize();
@@ -2429,77 +2486,69 @@ static void DrawMap_RenderBadge(UnitInfoGroup* group, UnitInfo* unit, const uint
     }
 }
 
-static void DrawMap_RenderBuildCountdown(UnitInfoGroup* group, UnitInfo* unit, int32_t turns) {
-    /* Crisp 4x5 digit bitmaps (0..9) for a compact outlined number in the lower right corner (item 171) */
-    static constexpr uint8_t digits[10][5] = {
-        {0x6, 0x9, 0x9, 0x9, 0x6},  // 0
-        {0x2, 0x6, 0x2, 0x2, 0x7},  // 1
-        {0x6, 0x9, 0x2, 0x4, 0xF},  // 2
-        {0xE, 0x1, 0x6, 0x1, 0xE},  // 3
-        {0x9, 0x9, 0xF, 0x1, 0x1},  // 4
-        {0xF, 0x8, 0xE, 0x1, 0xE},  // 5
-        {0x6, 0x8, 0xE, 0x9, 0x6},  // 6
-        {0xF, 0x1, 0x2, 0x4, 0x4},  // 7
-        {0x6, 0x9, 0x6, 0x9, 0x6},  // 8
-        {0x6, 0x9, 0x7, 0x1, 0x6},  // 9
-    };
-    constexpr int32_t glyph_w = 4;
-    constexpr int32_t glyph_h = 5;
+/* Crisp 4x5 bitmaps for the compact numbers and letters in the lower corners of units and squares (item 171) */
+static constexpr int32_t DrawMap_DigitWidth{4};
+static constexpr int32_t DrawMap_DigitHeight{5};
+static constexpr uint8_t DrawMap_Digits[10][DrawMap_DigitHeight] = {
+    {0x6, 0x9, 0x9, 0x9, 0x6},  // 0
+    {0x2, 0x6, 0x2, 0x2, 0x7},  // 1
+    {0x6, 0x9, 0x2, 0x4, 0xF},  // 2
+    {0xE, 0x1, 0x6, 0x1, 0xE},  // 3
+    {0x9, 0x9, 0xF, 0x1, 0x1},  // 4
+    {0xF, 0x8, 0xE, 0x1, 0xE},  // 5
+    {0x6, 0x8, 0xE, 0x9, 0x6},  // 6
+    {0xF, 0x1, 0x2, 0x4, 0x4},  // 7
+    {0x6, 0x9, 0x6, 0x9, 0x6},  // 8
+    {0x6, 0x9, 0x7, 0x1, 0x6},  // 9
+};
+/* item 260: U and B of the sentry badge (sentry on units, on buildings, UB on both) */
+static constexpr uint8_t DrawMap_LetterU[DrawMap_DigitHeight] = {0x9, 0x9, 0x9, 0x9, 0x6};
+static constexpr uint8_t DrawMap_LetterB[DrawMap_DigitHeight] = {0xE, 0x9, 0xE, 0x9, 0xE};
 
-    const int32_t tile_size = DrawMap_GetStatusMarkTileSize();
+static const uint8_t* DrawMap_GetSmallGlyph(char character) {
+    switch (character) {
+        case 'U': {
+            return DrawMap_LetterU;
+        }
 
-    if (tile_size < DrawMap_StatusMarkMinTileSize) {
-        return;
+        case 'B': {
+            return DrawMap_LetterB;
+        }
+
+        default: {
+            return DrawMap_Digits[character - '0'];
+        }
     }
+}
 
-    char text[16];
-    const int32_t len = SDL_snprintf(text, sizeof(text), "%d", turns);
+/* the pixels of the window for each pixel of the digits */
+static int32_t DrawMap_GetCornerNumberScale() { return std::max(1, DrawMap_GetStatusMarkTileSize() / 32); }
 
-    if (len <= 0) {
-        return;
-    }
-
-    WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
-    const int32_t half_size = DrawMap_GetUnitHalfSize(unit);
-    const int32_t unit_ulx =
-        (((unit->x - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
-    const int32_t unit_uly =
-        (((unit->y - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
-    const int32_t unit_size = (half_size * 2 * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
-    const Rect* zone = group->GetBounds2();
-    const int32_t scale = std::max(1, tile_size / 32);
-    const int32_t gap = scale;
-    const int32_t total_w = (len * glyph_w * scale) + ((len - 1) * gap);
-    const int32_t total_h = glyph_h * scale;
-    const int32_t ulx = unit_ulx + unit_size - DrawMap_StatusMarkMargin - total_w - 1;
-    const int32_t uly = unit_uly + unit_size - DrawMap_StatusMarkMargin - total_h - 1;
+/* digits and the letters U and B, see DrawMap_RenderCornerNumber() */
+static void DrawMap_RenderSmallText(WindowInfo* window, const std::string& text, int32_t lrx, int32_t lry,
+                                    int32_t scale, uint8_t color, bool has_box, const Rect& clip) {
+    const int32_t length = static_cast<int32_t>(text.size());
+    const int32_t stride = (DrawMap_DigitWidth + 1) * scale;
+    const int32_t width = length * stride - scale;
+    const int32_t height = DrawMap_DigitHeight * scale;
+    const int32_t ulx = lrx - width;
+    const int32_t uly = lry - height;
 
     const auto is_mark = [&](int32_t x, int32_t y) {
-        if (x < 0 || y < 0 || x >= total_w || y >= total_h) {
+        if (x < 0 || y < 0 || x >= width || y >= height || x % stride >= DrawMap_DigitWidth * scale) {
             return false;
         }
 
-        const int32_t stride = glyph_w * scale + gap;
-        const int32_t idx = x / stride;
-        const int32_t gx = x % stride;
+        const uint8_t line = DrawMap_GetSmallGlyph(text[x / stride])[y / scale];
 
-        if (idx < 0 || idx >= len || gx >= glyph_w * scale) {
-            return false;
-        }
-
-        const int32_t d = text[idx] - '0';
-
-        if (d < 0 || d > 9) {
-            return false;
-        }
-
-        return ((digits[d][y / scale] >> (glyph_w - 1 - gx / scale)) & 1) != 0;
+        return ((line >> (DrawMap_DigitWidth - 1 - (x % stride) / scale)) & 1) != 0;
     };
 
-    const int32_t left = std::max({ulx - 1, zone->ulx, 0});
-    const int32_t top = std::max({uly - 1, zone->uly, 0});
-    const int32_t right = std::min({ulx + total_w + 1, zone->lrx, static_cast<int32_t>(WindowManager_MapWidth)});
-    const int32_t bottom = std::min({uly + total_h + 1, zone->lry, static_cast<int32_t>(WindowManager_MapHeight)});
+    /* the outline and the edge of the box are one pixel wide */
+    const int32_t left = std::max({ulx - 1, clip.ulx, 0});
+    const int32_t top = std::max({uly - 1, clip.uly, 0});
+    const int32_t right = std::min({lrx + 1, clip.lrx, static_cast<int32_t>(WindowManager_MapWidth)});
+    const int32_t bottom = std::min({lry + 1, clip.lry, static_cast<int32_t>(WindowManager_MapHeight)});
 
     for (int32_t y = top; y < bottom; ++y) {
         uint8_t* line = &window->buffer[y * window->width];
@@ -2509,13 +2558,85 @@ static void DrawMap_RenderBuildCountdown(UnitInfoGroup* group, UnitInfo* unit, i
             const int32_t dy = y - uly;
 
             if (is_mark(dx, dy)) {
-                line[x] = COLOR_YELLOW;
+                line[x] = color;
 
-            } else if (is_mark(dx - 1, dy) || is_mark(dx + 1, dy) || is_mark(dx, dy - 1) || is_mark(dx, dy + 1)) {
+            } else if (has_box || is_mark(dx - 1, dy) || is_mark(dx + 1, dy) || is_mark(dx, dy - 1) ||
+                       is_mark(dx, dy + 1)) {
                 line[x] = COLOR_BLACK;
             }
         }
     }
+}
+
+void DrawMap_RenderCornerNumber(WindowInfo* window, int32_t value, int32_t lrx, int32_t lry, int32_t scale,
+                                uint8_t color, bool has_box, const Rect& clip) {
+    DrawMap_RenderSmallText(window, std::to_string(std::max(value, 0)), lrx, lry, scale, color, has_box, clip);
+}
+
+/* The sentry letters in the lower left corner of the unit, in the size of the turns left; \p slot counts the larger
+ * badges left of it, see DrawMap_RenderBadge().
+ */
+static void DrawMap_RenderSentryLetters(UnitInfoGroup* group, UnitInfo* unit, std::string_view letters, int32_t slot) {
+    if (DrawMap_GetStatusMarkTileSize() < DrawMap_StatusMarkMinTileSize) {
+        return;
+    }
+
+    const int32_t half_size = DrawMap_GetUnitHalfSize(unit);
+    const int32_t unit_ulx =
+        (((unit->x - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
+    const int32_t unit_uly =
+        (((unit->y - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
+    const int32_t unit_size = (half_size * 2 * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
+    const int32_t scale = DrawMap_GetCornerNumberScale();
+    const int32_t ulx = unit_ulx + DrawMap_StatusMarkMargin + DrawMap_GetLeftInset(unit) +
+                        slot * (DrawMap_BadgeGlyphWidth * scale + 3);
+    const int32_t width = (static_cast<int32_t>(letters.size()) * (DrawMap_DigitWidth + 1) - 1) * scale;
+
+    DrawMap_RenderSmallText(WindowManager_GetWindow(WINDOW_MAIN_MAP), std::string(letters),
+                            ulx + width, unit_uly + unit_size - DrawMap_StatusMarkMargin, scale,
+                            static_cast<uint8_t>(DrawMap_ColorSentryBadge), false, *group->GetBounds2());
+}
+
+static void DrawMap_RenderBuildCountdown(UnitInfoGroup* group, UnitInfo* unit, int32_t turns) {
+    if (DrawMap_GetStatusMarkTileSize() < DrawMap_StatusMarkMinTileSize) {
+        return;
+    }
+
+    const int32_t half_size = DrawMap_GetUnitHalfSize(unit);
+    const int32_t unit_ulx =
+        (((unit->x - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
+    const int32_t unit_uly =
+        (((unit->y - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
+    const int32_t unit_size = (half_size * 2 * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
+    const int32_t margin = DrawMap_StatusMarkMargin + 1;
+
+    DrawMap_RenderCornerNumber(WindowManager_GetWindow(WINDOW_MAIN_MAP), turns, unit_ulx + unit_size - margin,
+                               unit_uly + unit_size - margin, DrawMap_GetCornerNumberScale(),
+                               static_cast<uint8_t>(DrawMap_ColorBuildCountdown), false, *group->GetBounds2());
+}
+
+bool DrawMap_HasCountdownInCorner(int32_t grid_x, int32_t grid_y) {
+    const auto units = Hash_MapHash[Point(grid_x, grid_y)];
+
+    if (!units) {
+        return false;
+    }
+
+    for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+        UnitInfo* const unit = it->Get();
+
+        if (DrawMap_GetBuildCountdownTurns(unit) > 0) {
+            Rect bounds;
+
+            DrawMap_GetUnitMapBounds(unit, bounds);
+
+            if (bounds.lrx / GFX_MAP_TILE_SIZE == grid_x && bounds.lry / GFX_MAP_TILE_SIZE == grid_y) {
+                return true;
+            }
+        }
+    }
+
+    return false;
 }
 
 /* The enemy buildings and mines that the player remembers (items 322 and 357, fogmemory.hpp), as they are drawn now. */
@@ -2890,8 +3011,8 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
         DrawMap_RenderTargetMark(group, unit);
     }
 
-    /* lost production on a mining station, full storage on the storage buildings (item 48) */
-    if (DrawMap_MarkLostProduction || DrawMap_MarkFullStorage) {
+    /* lost production on a mining station (item 48) */
+    if (DrawMap_MarkLostProduction) {
         DrawMap_RenderCargoMarks(group, unit);
     }
 
@@ -2912,15 +3033,8 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
         DrawMap_RenderBadge(group, unit, DrawMap_IgnoredBadgeGlyph, has_auto_badge ? 1 : 0, DrawMap_ColorIgnoredBadge);
     }
 
-    if (DrawMap_HasSentryBadge(unit)) {
-        const SentryFireMode sentry_mode = SentryFire_GetMode(unit);
-        const int32_t slot = (has_auto_badge ? 1 : 0) + (has_ignored_badge ? 1 : 0);
-
-        DrawMap_RenderBadge(group, unit,
-                            sentry_mode == SENTRY_MODE_BUILDINGS ? DrawMap_SentryBuildingsGlyph
-                            : sentry_mode == SENTRY_MODE_BOTH    ? DrawMap_SentryBothGlyph
-                                                                 : DrawMap_SentryUnitsGlyph,
-                            slot, DrawMap_ColorSentryBadge);
+    if (const std::string_view letters = DrawMap_GetShownSentryLetters(unit); !letters.empty()) {
+        DrawMap_RenderSentryLetters(group, unit, letters, (has_auto_badge ? 1 : 0) + (has_ignored_badge ? 1 : 0));
     }
 
     if (const int32_t countdown = DrawMap_GetBuildCountdownTurns(unit); countdown > 0) {
@@ -3293,9 +3407,10 @@ void DrawMap_RenderSurveyDisplay(DrawMapBuffer* drawmap) {
 static constexpr int32_t DrawMap_RubbleCircleSize{38};
 static constexpr int32_t DrawMap_RubbleRingWidth{2};
 
-/* the same for the clear survey numbers (item 134) */
-static constexpr int32_t DrawMap_SurveyDiscSize{38};
+/* the same for the survey numbers (item 134), and the ring of their Corner style */
+static constexpr int32_t DrawMap_SurveyCircleSize{38};
 static constexpr int32_t DrawMap_SurveyRingWidth{2};
+static constexpr int32_t DrawMap_SurveyThinRingWidth{1};
 
 /* Draws a text with its drawn pixels (not the font box, which has room for descenders below the digits) centered on
  * (center_x, center_y) of the window, with a black outline of one pixel around every pixel of the glyphs (all eight
@@ -3396,6 +3511,26 @@ static void DrawMap_RenderCenteredOutlinedText(WindowInfo* window, const char* t
     }
 }
 
+void DrawMap_RenderRing(WindowInfo* window, int32_t ulx, int32_t uly, int32_t diameter, int32_t ring_width,
+                        uint8_t color) {
+    const int32_t inner = diameter - 2 * ring_width;
+
+    /* the pixels are tested at their centers in doubled coordinates */
+    for (int32_t y = std::max(0, -uly); y < diameter && uly + y < WindowManager_MapHeight; ++y) {
+        uint8_t* line = &window->buffer[(uly + y) * window->width];
+
+        for (int32_t x = std::max(0, -ulx); x < diameter && ulx + x < WindowManager_MapWidth; ++x) {
+            const int32_t dx = 2 * x + 1 - diameter;
+            const int32_t dy = 2 * y + 1 - diameter;
+            const int32_t distance = dx * dx + dy * dy;
+
+            if (distance <= diameter * diameter && distance > inner * inner) {
+                line[ulx + x] = color;
+            }
+        }
+    }
+}
+
 void DrawMap_RenderSurveyNumber(WindowInfo* window, int32_t grid_x, int32_t grid_y, int32_t value, uint8_t color) {
     const int32_t tile_size = (GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
     const double center_x = ((((grid_x * 64 + 32) << 16) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx);
@@ -3412,41 +3547,42 @@ void DrawMap_RenderSurveyNumber(WindowInfo* window, int32_t grid_x, int32_t grid
     const int32_t text_width = Text_GetWidth(text.c_str()) * scale;
     const int32_t text_height = Text_GetHeight() * scale;
 
-    /* the dark disc is about the size of the big survey markers (38 of 64 pixels) and holds the number */
+    /* the ring is about the size of the big survey markers (38 of 64 pixels) and holds the number; it is open inside so
+     * that the unit or building on the square stays visible
+     */
     const int32_t diameter =
-        std::min(tile_size - 2, std::max((DrawMap_SurveyDiscSize * tile_size) / GFX_MAP_TILE_SIZE,
+        std::min(tile_size - 2, std::max((DrawMap_SurveyCircleSize * tile_size) / GFX_MAP_TILE_SIZE,
                                          static_cast<int32_t>(std::ceil(std::hypot(text_width, text_height))) + 4));
     const int32_t left = static_cast<int32_t>(std::lround(center_x - diameter / 2.0));
     const int32_t top = static_cast<int32_t>(std::lround(center_y - diameter / 2.0));
-    const int32_t inner = diameter - 2 * DrawMap_SurveyRingWidth;
 
-    for (int32_t y = 0; y < diameter; ++y) {
-        const int32_t screen_y = top + y;
-
-        if (screen_y < 0 || screen_y >= WindowManager_MapHeight) {
-            continue;
-        }
-
-        for (int32_t x = 0; x < diameter; ++x) {
-            const int32_t screen_x = left + x;
-
-            if (screen_x < 0 || screen_x >= WindowManager_MapWidth) {
-                continue;
-            }
-
-            const int32_t dx = 2 * x + 1 - diameter;
-            const int32_t dy = 2 * y + 1 - diameter;
-            const int32_t distance = dx * dx + dy * dy;
-
-            if (distance <= diameter * diameter) {
-                window->buffer[screen_y * window->width + screen_x] =
-                    distance > inner * inner ? color : static_cast<uint8_t>(COLOR_BLACK);
-            }
-        }
-    }
-
+    DrawMap_RenderRing(window, left, top, diameter, DrawMap_SurveyRingWidth, color);
     DrawMap_RenderCenteredOutlinedText(window, text.c_str(), center_x, center_y, color, COLOR_BLACK, scale);
     Text_SetFont(font_index);
+}
+
+void DrawMap_RenderSurveyCornerNumber(WindowInfo* window, int32_t grid_x, int32_t grid_y, int32_t value,
+                                      uint8_t color) {
+    const int32_t tile_size = DrawMap_GetStatusMarkTileSize();
+    const int32_t ulx =
+        ((grid_x * GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
+    const int32_t uly =
+        ((grid_y * GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
+    const int32_t diameter = (DrawMap_SurveyCircleSize * tile_size) / GFX_MAP_TILE_SIZE;
+    const int32_t scale = DrawMap_GetCornerNumberScale();
+    const int32_t margin = DrawMap_StatusMarkMargin + 1;
+    int32_t lry = uly + tile_size - margin;
+
+    DrawMap_RenderRing(window, ulx + (tile_size - diameter) / 2, uly + (tile_size - diameter) / 2, diameter,
+                       DrawMap_SurveyThinRingWidth, color);
+
+    /* the turns left on a building site or a factory stand in the same corner, the number goes above them */
+    if (DrawMap_HasCountdownInCorner(grid_x, grid_y)) {
+        lry -= DrawMap_DigitHeight * scale + 3;
+    }
+
+    DrawMap_RenderCornerNumber(window, value, ulx + tile_size - margin, lry, scale, color, true,
+                               Rect{0, 0, WindowManager_MapWidth, WindowManager_MapHeight});
 }
 
 void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed) {
@@ -3528,23 +3664,9 @@ void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed)
         const uint8_t outline_color = inverted ? static_cast<uint8_t>(DrawMap_ColorDebris) : COLOR_BLACK;
         const uint8_t text_color = inverted ? COLOR_BLACK : static_cast<uint8_t>(DrawMap_ColorDebris);
 
-        /* a ring of two pixels in the debris color, open inside so that the units on the debris stay visible; the
-         * pixels are tested at their centers in doubled coordinates
-         */
-        for (int32_t y = 0; y < diameter; ++y) {
-            uint8_t* line = &window->buffer[(circle_uly + y) * window->width + circle_ulx];
-
-            for (int32_t x = 0; x < diameter; ++x) {
-                const int32_t dx = 2 * x + 1 - diameter;
-                const int32_t dy = 2 * y + 1 - diameter;
-                const int32_t distance = dx * dx + dy * dy;
-                const int32_t inner = diameter - 2 * DrawMap_RubbleRingWidth;
-
-                if (distance <= diameter * diameter && distance > inner * inner) {
-                    line[x] = static_cast<uint8_t>(DrawMap_ColorDebris);
-                }
-            }
-        }
+        /* a ring in the debris color, open inside so that the units on the debris stay visible */
+        DrawMap_RenderRing(window, circle_ulx, circle_uly, diameter, DrawMap_RubbleRingWidth,
+                           static_cast<uint8_t>(DrawMap_ColorDebris));
 
         DrawMap_RenderCenteredOutlinedText(window, text.c_str(), circle_ulx + diameter / 2.0,
                                            circle_uly + diameter / 2.0, text_color, outline_color);

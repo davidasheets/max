@@ -1260,6 +1260,8 @@ const char* SettingsText(uint32_t key) { return ResourceManager_GetLanguageEntry
 
 /* the names of the grid lines emphasis and of the cargo the bars of mining stations show */
 constexpr uint32_t SettingsNames_Grid[] = {SETTINGS_TEXT(d76f), SETTINGS_TEXT(d770), SETTINGS_TEXT(d771)};
+/* in the order of SurveyNumberStyle */
+constexpr uint32_t SettingsNames_SurveyNumbers[] = {SETTINGS_TEXT(e2ac), SETTINGS_TEXT(e2ad), SETTINGS_TEXT(e2ae)};
 constexpr uint32_t SettingsNames_MoveTime[] = {SETTINGS_TEXT(de1f), SETTINGS_TEXT(de20)};
 /* item 244b: what a builder does at a square of its line that a unit stands on */
 constexpr uint32_t SettingsNames_FillOnArrival[] = {SETTINGS_TEXT(df8a), SETTINGS_TEXT(df8b), SETTINGS_TEXT(df8c)};
@@ -2033,14 +2035,17 @@ std::vector<SettingsPage> DisplaysModel_MakePages() {
           SettingsRow_Switch("mark_idle_surveyors", 0, SETTINGS_TEXT(dd6f), SETTINGS_TEXT(dd70),
                              OVERLAY_COLOR_IDLE_SURVEYORS),
           SettingsRow_Choice("grid_emphasis", 0, SETTINGS_TEXT(d852), SETTINGS_TEXT(d865), SettingsNames_Grid, 3),
-          SettingsRow_Switch("clear_survey_numbers", 1, SETTINGS_TEXT(de9e), SETTINGS_TEXT(de9f)),
-          SettingsRow_Switch("build_countdown", 1, SETTINGS_TEXT(df03), SETTINGS_TEXT(df04)),
+          SettingsRow_Choice("clear_survey_numbers", 1, SETTINGS_TEXT(de9e), SETTINGS_TEXT(de9f),
+                             SettingsNames_SurveyNumbers, 3),
+          SettingsRow_Switch("build_countdown", 1, SETTINGS_TEXT(df03), SETTINGS_TEXT(df04),
+                             OVERLAY_COLOR_BUILD_COUNTDOWN),
           SettingsRow_Switch("strategic_view", 1, SETTINGS_TEXT(df71), SETTINGS_TEXT(df72))}},
         {SETTINGS_TEXT(ddc6),
          {SettingsRow_Switch("range_grid_lines", 0, SETTINGS_TEXT(dfd4), SETTINGS_TEXT(dfd5)),
           SettingsRow_Switch("auto_badge", 1, SETTINGS_TEXT(ddcd), SETTINGS_TEXT(ddce), OVERLAY_COLOR_AUTO_BADGE),
           SettingsRow_Switch("ignored_badge", 1, SETTINGS_TEXT(e26c), SETTINGS_TEXT(e26d), OVERLAY_COLOR_IGNORED_BADGE),
           SettingsRow_Switch("sentry_badge", 1, SETTINGS_TEXT(e26f), SETTINGS_TEXT(e270), OVERLAY_COLOR_SENTRY_BADGE),
+          SettingsRow_Switch("sentry_badge_turret_u", 0, SETTINGS_TEXT(e2af), SETTINGS_TEXT(e2b0), -1, "sentry_badge"),
           SettingsRow_Switch("auto_area_draw", 1, SETTINGS_TEXT(ddb0), SETTINGS_TEXT(ddb1), OVERLAY_COLOR_AUTO_AREA),
           SettingsRow_Switch("follow_line", 1, SETTINGS_TEXT(de12), SETTINGS_TEXT(de13), OVERLAY_COLOR_FOLLOW_LINE),
           SettingsRow_Switch("rally_line", 1, SETTINGS_TEXT(de89), SETTINGS_TEXT(de8a), OVERLAY_COLOR_RALLY_POINT),
@@ -2061,7 +2066,8 @@ std::vector<SettingsPage> DisplaysModel_MakePages() {
         /* the marks and bars of the stores (items 48, 59, 136), split off the status marks (item 136) */
         {SETTINGS_TEXT(de96),
          {SettingsRow_Switch("mark_lost_production", 1, SETTINGS_TEXT(de10), SETTINGS_TEXT(dd9d)),
-          SettingsRow_Switch("mark_full_storage", 1, SETTINGS_TEXT(de11), SETTINGS_TEXT(dd9f)),
+          SettingsRow_Switch("mark_full_storage", 1, SETTINGS_TEXT(de11), SETTINGS_TEXT(dd9f),
+                             OVERLAY_COLOR_FULL_STORAGE),
           SettingsRow_Switch("storage_bar_buildings", 0, SETTINGS_TEXT(de15), SETTINGS_TEXT(ddc8),
                              OVERLAY_COLOR_STORAGE_BUILDINGS, nullptr, 0, "storage_bar_cargo_colors"),
           SettingsRow_Switch("storage_bar_units", 0, SETTINGS_TEXT(ddc9), SETTINGS_TEXT(ddca),

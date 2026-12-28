@@ -107,6 +107,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/controlgroups.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/rallypoints.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/factorystate.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/buttonpicture.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/researchcost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/researchbalance.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/displaymemory.cpp

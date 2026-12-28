@@ -48,6 +48,7 @@
 #include "behaviordefaults.hpp"
 #include "bugreport.hpp"
 #include "builderpickup.hpp"
+#include "buttonpicture.hpp"
 #include "buildingsets.hpp"
 #include "aiplayer.hpp"
 #include "buildmenu.hpp"
@@ -15030,7 +15031,8 @@ static void AiButtons_CreateButton(int32_t index) {
     delete item.button;
 
     /* a toggle button like Survey or Hits: the window system shows the pressed picture as soon as it is clicked, and
-     * the pressed picture has a green frame and a green caption, so the switch reads as on
+     * the pressed picture is the one of Survey in the size of this button with the same colors of the caption, so the
+     * switch reads as on
      */
     const bool on = is_watch ? AiButtons_IsWatchOn() : AiButtons_IsFastOn();
     std::vector<uint8_t> image;
@@ -15043,17 +15045,18 @@ static void AiButtons_CreateButton(int32_t index) {
 
     GameManager_DrawTopBarImage(image, width, height, false);
     item.button->CopyUp(image.data());
-    GameManager_DrawTopBarImage(image, width, height, true);
 
-    /* the green frame, one pixel inside the edge of the pressed picture */
-    for (int32_t x = 1; x < width - 1; ++x) {
-        image[width + x] = COLOR_GREEN;
-        image[(height - 2) * width + x] = COLOR_GREEN;
-    }
+    {
+        const auto source = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(
+            static_cast<ResourceID>(GameManager_MenuItems[MENU_GUI_ITEM_SURVEY_BUTTON].gfx + 1)));
 
-    for (int32_t y = 1; y < height - 1; ++y) {
-        image[y * width + 1] = COLOR_GREEN;
-        image[y * width + width - 2] = COLOR_GREEN;
+        /* the button in the picture, right of it and below it the picture shows the panel */
+        constexpr int32_t survey_width{51};
+        constexpr int32_t survey_height{15};
+
+        image = ButtonPicture_Stretch(&source->transparent_color, source->width,
+                                      std::min<int32_t>(source->width, survey_width),
+                                      std::min<int32_t>(source->height, survey_height), width, height);
     }
 
     item.button->CopyDown(image.data());
@@ -15065,7 +15068,7 @@ static void AiButtons_CreateButton(int32_t index) {
 
         Text_SetFont(GNW_TEXT_FONT_2);
         item.button->SetCaption(is_watch ? _(df29) : _(df2a), 0, 0, FontColor(0xA0, 0xA2, 0xE6),
-                                FontColor(COLOR_GREEN, COLOR_GREEN, COLOR_BLACK));
+                                FontColor(0xA2, 0xA3, 0x24));
         Text_SetFont(font);
     }
 

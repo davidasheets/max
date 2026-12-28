@@ -174,7 +174,7 @@ Each one can be switched off in Controls.
 | Constructor series (#150) | Controls, Builders, on by default: Path and Square buttons in the build menu of a constructor build a line (ending on the mouse square, so it can start on either side of the constructor, #189) or a 4x4 block of buildings one after the other; the material comes by Auto transfer, so it needs that rule (not in network games). |
 | Factory rally point (#118) | A Rally button in the popup menu of your factories (shipyard, vehicle plants, air plant, training hall): click it, then a map square. A finished unit leaves the factory by itself onto a free square next to it and moves to the rally point, or to the nearest free square within 5 squares of it (the square nearest to the factory wins, a square another unit of the factory chose this turn is skipped). A second click clears the point; a unit that finds no free square next to the factory waits as in the original. Not for computer players. A line and a small square show the point of the selected factory. Kept in saves. |
 | Move Units button (#43) | "Move" in the top bar continues every unit that ran out of movement with a path left. |
-| Watch and Fast buttons (#200, #201, #259) | "Watch" and "Fast" in the top bar, left of Move, switch watching the computer turns (the slowdown and centring of #139/#178, setting `watch_ai`, plus panning to show your own units' and turrets' attacks after End Turn) and the fast computer turns, also during a computer turn; drawn pressed with a green caption while on. Keys F11 and Insert (Keys dialog). Move and Tasks are a little narrower to make room. Not in network games. |
+| Watch and Fast buttons (#200, #201, #259) | "Watch" and "Fast" in the top bar, left of Move, switch watching the computer turns (the slowdown and centring of #139/#178, setting `watch_ai`, plus panning to show your own units' and turrets' attacks after End Turn) and the fast computer turns, also during a computer turn; while on they look like Survey or Hits when on (olive frame, light caption with a dark green shadow). Keys F11 and Insert (Keys dialog). Move and Tasks are a little narrower to make room. Not in network games. |
 | Cont (#241) | An engineer building a line or a square (or a chain of lines) and a constructor building a series have the button Cont in their menu: it picks more lines that follow the builder's work, with the building and build rate of its series, starting at the end of its last line (its last site). Shift + click keeps a line and picks the next one from its end, a click without Shift (or a right click) adds the lines picked; a click again on the last end takes that line out; Esc or Cont again cancels, End Turn adds the lines picked so far. The builder works on meanwhile. Uses the switches of Chained Path builds and Constructor series. |
 | Chained Path builds (#205, #242) | Shift + click while picking the end of an engineer's Path adds the line and starts the next at its end; clicking the last end square again removes that segment, and a right click or End Turn ends the set and starts the builder with the lines marked so far (kept in saves). The lines of a constructor series chain the same way, also round corners (#205b). |
 | Ignored units (#262) | The "i" button above the cycle buttons or the Ignore unit key (I) marks the selected unit or building as ignored: no cycle kind but I, not counted in the Tasks list, the End Turn prompt or wasted production. An "i" badge marks it (switch and color in Displays). Kept in the save. |
@@ -262,19 +262,23 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Upgradeable buildings, Upgradeable units** [colour]: upgrade arrows on what can be upgraded to the researched values.
 - **Idle constructors, Idle engineers, Idle surveyors** [colour each]: stripes on idle builders.
 - **Grid lines**: Off, Even or Odd emphasised lines, dotted.
-- **Build countdown** (#171): the turns left on a building under construction (accounting for build-rate step-down when
-  cargo runs low), as a small number in the lower right of its site. On by default.
+- **Build countdown** [colour] (#171): the turns left on a building under construction (accounting for build-rate
+  step-down when cargo runs low), as a small number in the lower right of its site, and on a factory for the unit that it
+  builds. On by default, red-orange, so that it is not taken for a survey number.
 - **Strategic view** (#339): where a square is at most 12 pixels wide, units and buildings are symbols in the colors of
   their teams (square, cross, diamond, ring, arrow); below 8 pixels symbols of the same team and kind that would lie on
   each other become one with a count. Core with unit tests in `src/strategicview.cpp`, drawing in `src/drawmap.cpp`. On
   by default (`strategic_view`).
-- **Clear survey numbers** (#134): the survey display shows the amount of a square as a large number on a dark disc with
-  a ring, in the colour of the cargo (material tan, fuel green, gold yellow), where squares are at least 32 pixels wide.
+- **Survey numbers** (#134): three styles for the amounts in the survey display. Original: the markers of the original
+  game. Ring (the default): a large number with a dark outline in an open ring. Corner: a thin ring and a small number on
+  black in the lower right corner of the square. Ring and Corner are in the colour of the cargo (material tan, fuel
+  green, gold yellow), leave the unit or building on the square visible and need squares more than 16 pixels wide.
 
 ### Status marks
 - **Auto badge** [colour] (#60).
-- **Sentry badge** [colour] (#260): U, B or S on your units and turrets on sentry for units, buildings or both. On by
-  default, green.
+- **Sentry badge** [colour] (#260): a small U, B or UB on your units and turrets on sentry for units, buildings or both.
+  On by default, green.
+- **Sentry U on turrets**: the U on turrets too, that is their normal state. Off by default.
 - **Draw auto area** [colour] (#54, #80).
 - **Follow line** [colour] (#42, #80).
 - **Rally point line** [colour] (#118): a line from the selected factory to its rally point, with a small square around
@@ -300,7 +304,7 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 
 ### Storage marks
 - **Lost production X** (#48): X marks on mines whose complex loses that cargo this turn.
-- **Full storage badge** (#48): a FULL badge on stores of a full cargo.
+- **Full storage badge** [colour] (#48): a small FULL box at the lower left of stores of a full cargo, red by default.
 - **Storage bars: buildings, Storage bars: units, Mining bars** [colour] (#59): fill bars along the left of storage
   buildings, mines and cargo units.
 - **Bars in cargo colours** (#136): the bars take the colour of what is stored (material tan, fuel green, gold yellow);

@@ -211,6 +211,10 @@ void UnitInfoGroup::RenderGroups() {
         DrawMap_RenderUnit(this, &elevated_bridge[i]);
     }
 
+    for (int32_t i = elevated_bridge.GetCount() - 1; i >= 0; --i) {
+        DrawMap_RenderFullStorageMark(this, &elevated_bridge[i]);
+    }
+
     for (int32_t i = air_units_on_ground.GetCount() - 1; i >= 0; --i) {
         DrawMap_RenderAirShadow(this, &air_units_on_ground[i]);
     }
@@ -248,6 +252,14 @@ void UnitInfoGroup::RenderLists() {
     RenderList(&UnitsManager_GroundCoverUnits);
     RenderList(&UnitsManager_MobileLandSeaUnits);
     RenderList(&UnitsManager_StationaryUnits);
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if (UnitInfoGroup::IsRelevant(it->Get(), this)) {
+            DrawMap_RenderFullStorageMark(this, it->Get());
+        }
+    }
+
     const auto it2_end = UnitsManager_ParticleUnits.End();
     auto it2 = it2_end;
 

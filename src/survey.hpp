@@ -24,9 +24,18 @@
 
 #include "unitinfo.hpp"
 
-/* \p clear_numbers draws the amount as a large outlined number where the squares are wide enough (item 134) */
+/* how the survey display writes the amounts (item 134), the values of the setting "clear_survey_numbers" */
+enum SurveyNumberStyle : uint8_t {
+    SURVEY_NUMBERS_ORIGINAL, /* the markers of the original game */
+    SURVEY_NUMBERS_RING,     /* large in an open ring */
+    SURVEY_NUMBERS_CORNER,   /* small in the lower right corner, with a thin ring */
+};
+
+/* the style of the setting; a value that is none of them (typed into the file) counts as the nearest one */
+[[nodiscard]] SurveyNumberStyle Survey_GetNumberStyle();
+/* the styles other than the original one are drawn where the squares are wide enough */
 void Survey_RenderMarker(WindowInfo* window, int32_t grid_x, int32_t grid_y, uint16_t material_type,
-                         bool clear_numbers = false);
+                         SurveyNumberStyle style = SURVEY_NUMBERS_ORIGINAL);
 void Survey_SurveyArea(UnitInfo* unit, int32_t radius);
 void Survey_RenderMarkers(uint16_t team, int32_t grid_ulx, int32_t grid_uly, int32_t grid_lrx);
 /* whether the survey display shows a marker on the square for \p team, if the display is on */
