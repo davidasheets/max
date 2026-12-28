@@ -87,12 +87,12 @@ public:
 /* the speeds of the three Build buttons */
 static constexpr int32_t BuildMenu_BuildRates[3] = {1, 2, 4};
 
-/* the checkboxes next to the build buttons are on (setting "build_rate_checkboxes") */
-static bool BuildMenu_AreRateCheckboxesOn() {
+/* the check box that makes the chosen speed the default is on (setting "build_rate_checkboxes") */
+static bool BuildMenu_IsDefaultRateOn() {
     return ResourceManager_GetSettings()->GetNumericValue("build_rate_checkboxes", 1) != 0;
 }
 
-/* item 198: the T boxes beside the costs of the builder's build menu (setting "build_exact_transfer") */
+/* item 198: the Load exact cost check box of the builder's build menu (setting "build_exact_transfer") */
 static bool BuildMenu_IsExactTransferOn() {
     return ResourceManager_GetSettings()->GetNumericValue("build_exact_transfer", 1) != 0;
 }
@@ -149,11 +149,11 @@ static const char* BuildMenu_GetDefaultSetting(const UnitInfo* unit) {
     return (unit->flags & STATIONARY) ? "default_build_rate_factory" : "default_build_rate_builder";
 }
 
-/* the speed the menu of \p unit starts with, 0 for the speed the unit had last (no default, or the checkboxes are
+/* the speed the menu of \p unit starts with, 0 for the speed the unit had last (no default, or the check box is
  * off); a training hall has the normal speed only
  */
 static int32_t BuildMenu_GetDefaultBuildRate(const UnitInfo* unit) {
-    if (!BuildMenu_AreRateCheckboxesOn()) {
+    if (!BuildMenu_IsDefaultRateOn()) {
         return 0;
     }
 
@@ -253,18 +253,26 @@ protected:
     Button* build_rate_x2;
     Button* build_rate_x4;
 
-    /* checkboxes beside the three build buttons, the checked one is the speed the menu starts with (item 44) */
-    Button* build_rate_check[3];
+    /* item 44: checked while the chosen speed is the one the menu starts with */
+    Button* button_default_rate{nullptr};
 
-    /* item 198: the T boxes right of the costs, and what is under them */
-    Button* button_exact[3]{};
-    Image* exact_background[3]{};
+    /* item 198: with the box checked the builder gets the material for the cost of the chosen speed when the build
+     * starts, and the speeds are offered that it has the material for then
+     */
+    Button* button_exact{nullptr};
+    bool is_exact_cost{false};
+    /* the speed that Draw lowered for lack of material, 0 without one */
+    uint16_t lowered_build_rate{0};
 
     int32_t GetCost(ResourceID unit_type, int32_t rate);
-    void DrawExactTransfer(ResourceID unit_type);
-    void DrawSpeedPrice(ResourceID unit_type, int32_t max_build_rate);
+    [[nodiscard]] bool CanLoadCost(ResourceID unit_type, int32_t rate);
+    int32_t GetSpeedCost(ResourceID unit_type, int32_t rate, int32_t* turns);
+    [[nodiscard]] bool IsRatePossible(ResourceID unit_type, int32_t rate);
+    void UpdateCheckBoxes(ResourceID unit_type);
+    void DrawSpeedPrice(ResourceID unit_type);
     bool DrawRoadBridgePortrait(WindowInfo* local_window);
-    void ExactTransfer(int32_t index);
+    int32_t LoadExactCost(ResourceID unit_type, UnitInfo** storage);
+    void UndoExactCost(UnitInfo* storage, int32_t amount);
 
     Image* stats_background;
     Image* turns_background_x1;
@@ -291,15 +299,14 @@ public:
     bool Run();
 
 protected:
-    void CreateBuildRateCheckboxes(int32_t uly_x1, int32_t uly_x2, int32_t uly_x4);
-    void SelectBuildRate(int32_t rate);
+    Button* CreateCheckBox(int32_t uly, const char* caption);
     void SetDefaultBuildRate(int32_t rate);
 };
 
 int32_t BuildMenu_GetUsualBuildRate(UnitInfo* unit) {
     const int32_t rate = BuildMenu_GetDefaultBuildRate(unit);
 
-    /* the default speed of the checkboxes wins over the speed the builder used last */
+    /* the default speed wins over the speed the builder used last */
     return rate != 0 ? rate : std::max<int32_t>(1, unit->GetBuildRate());
 }
 
@@ -496,10 +503,6 @@ AbstractBuildMenu::AbstractBuildMenu(ResourceID resource_id, UnitInfo* unit)
     build_rate_x2 = nullptr;
     build_rate_x4 = nullptr;
 
-    build_rate_check[0] = nullptr;
-    build_rate_check[1] = nullptr;
-    build_rate_check[2] = nullptr;
-
     stats_background = nullptr;
     turns_background_x1 = nullptr;
     cost_background_x1 = nullptr;
@@ -545,14 +548,8 @@ AbstractBuildMenu::~AbstractBuildMenu() {
     delete build_rate_x1;
     delete build_rate_x2;
     delete build_rate_x4;
-    delete build_rate_check[0];
-    delete build_rate_check[1];
-    delete build_rate_check[2];
-
-    for (int32_t i = 0; i < 3; ++i) {
-        delete button_exact[i];
-        delete exact_background[i];
-    }
+    delete button_default_rate;
+    delete button_exact;
     delete button_path_build;
     delete button_square_build;
     delete button_auto_transfer;
@@ -627,40 +624,46 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
 
         case 1101: {
             build_rate = 1;
+            lowered_build_rate = 0;
             build_rate_x1->PlaySound();
             Draw(shown_unit_type);
         } break;
 
         case 1102: {
             build_rate = 2;
+            lowered_build_rate = 0;
             build_rate_x2->PlaySound();
             Draw(shown_unit_type);
         } break;
 
         case 1103: {
             build_rate = 4;
+            lowered_build_rate = 0;
             build_rate_x4->PlaySound();
             Draw(shown_unit_type);
         } break;
 
-        case 1110:
-        case 1111:
-        case 1112: {
-            /* a checkbox was checked: its speed is the default and the speed of the menu now */
-            SetDefaultBuildRate(BuildMenu_BuildRates[key - 1110]);
+        case 1110: {
+            /* checked: the chosen speed is the default now */
+            SetDefaultBuildRate(build_rate);
         } break;
 
-        case 1120:
-        case 1121:
-        case 1122: {
-            /* the checked checkbox was unchecked: no default speed */
+        case 1120: {
+            /* unchecked: no default speed */
             SetDefaultBuildRate(0);
         } break;
 
         case 1130:
-        case 1131:
-        case 1132: {
-            ExactTransfer(key - 1130);
+        case 1131: {
+            is_exact_cost = key == 1130;
+
+            if (is_exact_cost && lowered_build_rate != 0) {
+                /* the speed that was asked for before, now that there is material for it */
+                build_rate = lowered_build_rate;
+                lowered_build_rate = 0;
+            }
+
+            Draw(shown_unit_type);
         } break;
 
         case 1104: {
@@ -884,30 +887,20 @@ void AbstractBuildMenu::InitControls() {
     build_rate_x2->RegisterButton(window.id);
     build_rate_x4->RegisterButton(window.id);
 
-    for (int32_t i = 0; i < 3; ++i) {
-        if (button_exact[i]) {
-            button_exact[i]->SetPValue(1130 + i);
-            button_exact[i]->RegisterButton(window.id);
-        }
+    if (button_exact) {
+        button_exact->SetFlags(0x01);
+        button_exact->SetPValue(1130);
+        button_exact->SetRValue(1131);
+        button_exact->SetSfx(KCARG0);
+        button_exact->RegisterButton(window.id);
     }
 
-    for (int32_t i = 0; i < 3; ++i) {
-        if (build_rate_check[i]) {
-            build_rate_check[i]->SetFlags(0x01);
-            build_rate_check[i]->SetPValue(1110 + i);
-            build_rate_check[i]->SetRValue(1120 + i);
-            build_rate_check[i]->SetSfx(KCARG0);
-            build_rate_check[i]->RegisterButton(window.id);
-
-            if (BuildMenu_GetDefaultBuildRate(unit) == BuildMenu_BuildRates[i]) {
-                build_rate_check[i]->SetRestState(true);
-            }
-
-            /* a training hall builds at the normal speed only */
-            if (i > 0 && unit->GetUnitType() == TRAINHAL) {
-                build_rate_check[i]->Disable();
-            }
-        }
+    if (button_default_rate) {
+        button_default_rate->SetFlags(0x01);
+        button_default_rate->SetPValue(1110);
+        button_default_rate->SetRValue(1120);
+        button_default_rate->SetSfx(KCARG0);
+        button_default_rate->RegisterButton(window.id);
     }
 
     if (button_path_build) {
@@ -958,12 +951,6 @@ void AbstractBuildMenu::InitControls() {
     turns_background_x4->Copy(&window);
     cost_background_x4->Copy(&window);
 
-    for (Image* image : exact_background) {
-        if (image) {
-            image->Copy(&window);
-        }
-    }
-
     selector->Draw();
 
     Draw(selector->GetLast());
@@ -979,41 +966,50 @@ int32_t AbstractBuildMenu::GetCost(ResourceID unit_type, int32_t rate) {
     return unit->GetTurnsToBuild(unit_type, rate, &turns, INT16_MAX);
 }
 
-/* item 198: a T box beside each cost, light when a click leaves the builder with exactly that cost */
-void AbstractBuildMenu::DrawExactTransfer(ResourceID unit_type) {
-    for (int32_t i = 0; i < 3; ++i) {
-        if (!button_exact[i] || !exact_background[i]) {
-            continue;
-        }
+/* the builder can take material from the complex next to it, or give it back, and hold the cost of the speed exactly; a
+ * speed the build cannot use (too few turns for it) has no cost of its own
+ */
+bool AbstractBuildMenu::CanLoadCost(ResourceID unit_type, int32_t rate) {
+    UnitInfo* storage;
+    int32_t amount;
 
-        UnitInfo* storage;
-        int32_t amount;
-        /* a speed the build cannot use (too few turns for it) has no cost of its own */
+    return BuildMenu_GetMaxPossibleBuildRate(unit->GetUnitType(), GetTurnsToBuild(unit_type), INT16_MAX) >= rate &&
+           BuildMenu_GetExactTransfer(unit, GetCost(unit_type, rate), &storage, &amount);
+}
+
+/* the cost and the turns of the speed with the material the builder has when the build starts */
+int32_t AbstractBuildMenu::GetSpeedCost(ResourceID unit_type, int32_t rate, int32_t* turns) {
+    return is_exact_cost && CanLoadCost(unit_type, rate) ? unit->GetTurnsToBuild(unit_type, rate, turns, INT16_MAX)
+                                                         : unit->GetTurnsToBuild(unit_type, rate, turns);
+}
+
+bool AbstractBuildMenu::IsRatePossible(ResourceID unit_type, int32_t rate) {
+    return BuildMenu_GetMaxPossibleBuildRate(unit->GetUnitType(), GetTurnsToBuild(unit_type), unit->storage) >= rate ||
+           (is_exact_cost && CanLoadCost(unit_type, rate));
+}
+
+/* Load exact cost can be checked where the builder can load the cost of one of the speeds, the other box is checked
+ * while the chosen speed is the default
+ */
+void AbstractBuildMenu::UpdateCheckBoxes(ResourceID unit_type) {
+    if (button_exact) {
         const bool is_possible =
-            BuildMenu_GetMaxPossibleBuildRate(unit->GetUnitType(), GetTurnsToBuild(unit_type), INT16_MAX) >=
-                BuildMenu_BuildRates[i] &&
-            BuildMenu_GetExactTransfer(unit, GetCost(unit_type, BuildMenu_BuildRates[i]), &storage, &amount);
-        const int32_t ulx = exact_background[i]->GetULX();
-        const int32_t uly = exact_background[i]->GetULY();
-        const int32_t color = is_possible ? COLOR_GREEN : COLOR_ROMAN_SILVER;
+            std::any_of(std::begin(BuildMenu_BuildRates), std::end(BuildMenu_BuildRates),
+                        [this, unit_type](int32_t rate) { return CanLoadCost(unit_type, rate); });
 
-        exact_background[i]->Write(&window);
+        button_exact->Enable(is_possible);
+        button_exact->SetRestState(is_possible && is_exact_cost);
+    }
 
-        draw_box(window.buffer, window.width, ulx, uly, ulx + exact_background[i]->GetWidth() - 1,
-                 uly + exact_background[i]->GetHeight() - 1, color);
-
-        Text_SetFont(GNW_TEXT_FONT_5);
-        Text_TextBox(window.buffer, window.width, "T", ulx, uly + 1, exact_background[i]->GetWidth(),
-                     exact_background[i]->GetHeight() - 1, color, true);
-
-        button_exact[i]->Enable(is_possible);
+    if (button_default_rate) {
+        button_default_rate->SetRestState(BuildMenu_GetDefaultBuildRate(unit) == build_rate);
     }
 }
 
 /* item 335: what Build X2 and X4 save and cost against X1, at the foot of the picture; the same turns and costs as in
  * the rows of the buttons
  */
-void AbstractBuildMenu::DrawSpeedPrice(ResourceID unit_type, int32_t max_build_rate) {
+void AbstractBuildMenu::DrawSpeedPrice(ResourceID unit_type) {
     if (sets_mode || hotkey_capture || unit->GetUnitType() == TRAINHAL ||
         !ResourceManager_GetSettings()->GetNumericValue("build_speed_price")) {
         return;
@@ -1032,11 +1028,11 @@ void AbstractBuildMenu::DrawSpeedPrice(ResourceID unit_type, int32_t max_build_r
     for (const int32_t rate : {4, 2}) {
         int32_t turns;
 
-        if (rate > max_build_rate) {
+        if (!IsRatePossible(unit_type, rate)) {
             continue;
         }
 
-        const int32_t cost = unit->GetTurnsToBuild(unit_type, rate, &turns) - cost_x1;
+        const int32_t cost = GetSpeedCost(unit_type, rate, &turns) - cost_x1;
         const int32_t saved = turns_x1 - turns;
 
         if (saved <= 0) {
@@ -1213,31 +1209,34 @@ void AbstractBuildMenu::DrawPlan() {
                  GNW_TEXT_OUTLINE | 0xA2, true, false);
 }
 
-/* item 198: the builder takes or gives back material so that it holds the cost of the speed of the row exactly */
-void AbstractBuildMenu::ExactTransfer(int32_t index) {
-    UnitInfo* storage;
+/* Item 198: with the box checked the builder takes or gives back material so that it holds the cost of the chosen speed
+ * exactly. Returns the material taken (> 0) or given back (< 0), so that a build that does not start can undo it.
+ */
+int32_t AbstractBuildMenu::LoadExactCost(ResourceID unit_type, UnitInfo** storage) {
     int32_t amount;
 
-    if (index < 0 || index >= 3 || shown_unit_type == INVALID_ID ||
-        !BuildMenu_GetExactTransfer(unit, GetCost(shown_unit_type, BuildMenu_BuildRates[index]), &storage, &amount)) {
-        ResourceManager_GetSoundManager().PlaySfx(NCANC0);
-
-        return;
+    if (!button_exact || !is_exact_cost || !CanLoadCost(unit_type, build_rate) ||
+        !BuildMenu_GetExactTransfer(unit, GetCost(unit_type, build_rate), storage, &amount)) {
+        return 0;
     }
 
     if (amount > 0) {
-        BuildMenu_MoveRaw(storage, unit, amount);
+        BuildMenu_MoveRaw(*storage, unit, amount);
 
     } else {
-        BuildMenu_MoveRaw(unit, storage, -amount);
+        BuildMenu_MoveRaw(unit, *storage, -amount);
     }
 
-    ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+    return amount;
+}
 
-    /* the speed of the row is the one the material allows now */
-    build_rate = BuildMenu_BuildRates[index];
+void AbstractBuildMenu::UndoExactCost(UnitInfo* storage, int32_t amount) {
+    if (amount > 0) {
+        BuildMenu_MoveRaw(unit, storage, amount);
 
-    Draw(shown_unit_type);
+    } else if (amount < 0) {
+        BuildMenu_MoveRaw(storage, unit, -amount);
+    }
 }
 
 int32_t AbstractBuildMenu::GetTurnsToBuild(ResourceID unit_type) {
@@ -1264,69 +1263,23 @@ bool AbstractBuildMenu::Select(UnitTypeSelector* type_selector, bool mode) {
     return result;
 }
 
-/* Creates the checkboxes left of the Build x1, x2 and x4 buttons (those start at \p uly_x1, \p uly_x2 and \p uly_x4).
- * The pictures of the Description checkbox are 17 pixels wide and high, the buttons 23 pixels high and the room between
- * the statistics panel (ends at about x 272) and the buttons (x 292) 19 pixels.
- */
-void AbstractBuildMenu::CreateBuildRateCheckboxes(int32_t uly_x1, int32_t uly_x2, int32_t uly_x4) {
-    if (!BuildMenu_AreRateCheckboxesOn()) {
-        return;
-    }
+/* a check box in line with the Build buttons, its caption to the right in the room up to the list */
+Button* AbstractBuildMenu::CreateCheckBox(int32_t uly, const char* caption) {
+    constexpr int32_t ulx{292};
 
-    const int32_t uly[3] = {uly_x1, uly_x2, uly_x4};
+    Text_SetFont(GNW_TEXT_FONT_5);
+    Text_TextBox(window.buffer, window.width, caption, ulx + 21, uly + 3, 469 - ulx - 21, Text_GetHeight() + 1,
+                 GNW_TEXT_OUTLINE | 0xFF, false, false);
 
-    for (int32_t i = 0; i < 3; ++i) {
-        build_rate_check[i] = new (std::nothrow) Button(BLDDES_U, BLDDES_D, 274, uly[i] + 3);
-    }
+    return new (std::nothrow) Button(BLDDES_U, BLDDES_D, ulx, uly);
 }
 
-/* chooses the speed in the menu as a click on its Build button does, a speed the material does not allow is lowered by
- * Draw
- */
-void AbstractBuildMenu::SelectBuildRate(int32_t rate) {
-    Button* const rate_buttons[3] = {build_rate_x1, build_rate_x2, build_rate_x4};
-
-    for (int32_t i = 0; i < 3; ++i) {
-        if (BuildMenu_BuildRates[i] != rate) {
-            rate_buttons[i]->SetRestState(false);
-        }
-    }
-
-    for (int32_t i = 0; i < 3; ++i) {
-        if (BuildMenu_BuildRates[i] == rate) {
-            rate_buttons[i]->SetRestState(true);
-        }
-    }
-
-    build_rate = rate;
-
-    Draw(shown_unit_type);
-}
-
-/* \p rate is the checked speed (1, 2 or 4), 0 when the checkbox was unchecked: the other checkboxes are unchecked, the
- * speed is stored as the default of this kind of menu and, if it is one, becomes the speed of the menu
- */
+/* stores the speed the menus of this kind start with (1, 2 or 4, 0 for the speed used last) */
 void AbstractBuildMenu::SetDefaultBuildRate(int32_t rate) {
     const auto settings = ResourceManager_GetSettings();
 
     settings->SetNumericValue(BuildMenu_GetDefaultSetting(unit), rate);
     (void)settings->Save();
-
-    for (int32_t i = 0; i < 3; ++i) {
-        if (build_rate_check[i] && BuildMenu_BuildRates[i] != rate) {
-            build_rate_check[i]->SetRestState(false);
-        }
-    }
-
-    if (rate != 0) {
-        Button* const rate_buttons[3] = {build_rate_x1, build_rate_x2, build_rate_x4};
-
-        for (int32_t i = 0; i < 3; ++i) {
-            if (BuildMenu_BuildRates[i] == rate && rate_buttons[i]->IsEnabled()) {
-                SelectBuildRate(rate);
-            }
-        }
-    }
 }
 
 /* Item 274: the picture of the Road/Bridge entry: the road's picture above the diagonal from the upper right to the
@@ -1504,7 +1457,6 @@ std::string AbstractBuildMenu::GetHotkeyText(ResourceID unit_type) {
 void AbstractBuildMenu::Draw(ResourceID unit_type) {
     WindowInfo local_window;
     int32_t turns;
-    int32_t max_build_rate;
     int32_t consumption_rate;
     ColorIndex color;
 
@@ -1514,8 +1466,12 @@ void AbstractBuildMenu::Draw(ResourceID unit_type) {
 
     /* item 58: a checked default speed applies again whenever another unit is picked; a speed clicked in the menu
      * stays only for the current pick */
-    if (unit_type != shown_unit_type && BuildMenu_GetDefaultBuildRate(unit) != 0) {
-        build_rate = BuildMenu_GetDefaultBuildRate(unit);
+    if (unit_type != shown_unit_type) {
+        lowered_build_rate = 0;
+
+        if (BuildMenu_GetDefaultBuildRate(unit) != 0) {
+            build_rate = BuildMenu_GetDefaultBuildRate(unit);
+        }
     }
 
     shown_unit_type = unit_type;
@@ -1564,10 +1520,10 @@ void AbstractBuildMenu::Draw(ResourceID unit_type) {
     turns_background_x4->Write(&window);
     cost_background_x4->Write(&window);
 
-    max_build_rate = BuildMenu_GetMaxPossibleBuildRate(unit->GetUnitType(), turns, unit->storage);
-
-    if (build_rate > max_build_rate) {
-        build_rate = max_build_rate;
+    /* x1 is always offered */
+    while (build_rate > 1 && !IsRatePossible(unit_type, build_rate)) {
+        lowered_build_rate = std::max(lowered_build_rate, build_rate);
+        build_rate /= 2;
     }
 
     /* the Build x1/x2/x4 buttons follow the speed (the reset default or the material cap can have changed it) */
@@ -1607,9 +1563,9 @@ void AbstractBuildMenu::Draw(ResourceID unit_type) {
         build_rate_x4->Enable(false);
 
     } else {
-        if (max_build_rate >= 2) {
+        if (IsRatePossible(unit_type, 2)) {
             build_rate_x2->Enable(true);
-            consumption_rate = unit->GetTurnsToBuild(unit_type, 2, &turns);
+            consumption_rate = GetSpeedCost(unit_type, 2, &turns);
 
             if (build_rate == 2) {
                 color = COLOR_GREEN;
@@ -1637,9 +1593,9 @@ void AbstractBuildMenu::Draw(ResourceID unit_type) {
             build_rate_x2->Enable(false);
         }
 
-        if (max_build_rate >= 4) {
+        if (IsRatePossible(unit_type, 4)) {
             build_rate_x4->Enable(true);
-            consumption_rate = unit->GetTurnsToBuild(unit_type, 4, &turns);
+            consumption_rate = GetSpeedCost(unit_type, 4, &turns);
 
             if (build_rate == 4) {
                 color = COLOR_GREEN;
@@ -1668,8 +1624,8 @@ void AbstractBuildMenu::Draw(ResourceID unit_type) {
         }
     }
 
-    DrawExactTransfer(unit_type);
-    DrawSpeedPrice(unit_type, max_build_rate);
+    UpdateCheckBoxes(unit_type);
+    DrawSpeedPrice(unit_type);
     DrawPlan();
 
     win_draw(window.id);
@@ -1892,7 +1848,14 @@ MobileBuildMenu::MobileBuildMenu(UnitInfo* unit) : AbstractBuildMenu(CONBUILD, u
     build_rate_x2 = new (std::nothrow) Button(BLD2X_U, BLD2X_D, 292, 369);
     build_rate_x4 = new (std::nothrow) Button(BLD4X_U, BLD4X_D, 292, 394);
 
-    CreateBuildRateCheckboxes(345, 369, 394);
+    if ((unit->GetUnitType() == ENGINEER || unit->GetUnitType() == CONSTRCT) && BuildMenu_IsExactTransferOn() &&
+        !Remote_IsNetworkGame && UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER) {
+        button_exact = CreateCheckBox(289, _(e2cb));
+    }
+
+    if (BuildMenu_IsDefaultRateOn()) {
+        button_default_rate = CreateCheckBox(308, _(e2cc));
+    }
 
     if (unit->GetUnitType() == ENGINEER || ConstructorSeries_IsAvailable(unit)) {
         /* without the Square button Path keeps the place it has in the original game */
@@ -1911,15 +1874,15 @@ MobileBuildMenu::MobileBuildMenu(UnitInfo* unit) : AbstractBuildMenu(CONBUILD, u
 
     if ((unit->GetUnitType() == ENGINEER || unit->GetUnitType() == CONSTRCT) && AutoTransferButton_IsOn()) {
         /* item 149a: a latching button, down while Auto transfer is on for this unit */
-        button_auto_transfer = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 292, 306);
+        button_auto_transfer = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 331, 262);
 
         button_auto_transfer->SetCaption(_(debd));
     }
 
     if ((unit->GetUnitType() == ENGINEER || unit->GetUnitType() == CONSTRCT) && BuildHotkeys_IsOn() &&
         UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER) {
-        /* item 243: right of the Auto transfer button, above the Turns and Cost titles */
-        button_hotkey = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 379, 306);
+        /* item 243: right of the Auto transfer button, above the check boxes */
+        button_hotkey = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 398, 262);
         button_hotkey->SetCaption(_(e247));
     }
 
@@ -1948,16 +1911,6 @@ MobileBuildMenu::MobileBuildMenu(UnitInfo* unit) : AbstractBuildMenu(CONBUILD, u
     cost_background_x2 = new (std::nothrow) Image(414, 374, 30, 11);
     turns_background_x4 = new (std::nothrow) Image(378, 399, 20, 11);
     cost_background_x4 = new (std::nothrow) Image(414, 399, 30, 11);
-
-    if ((unit->GetUnitType() == ENGINEER || unit->GetUnitType() == CONSTRCT) && BuildMenu_IsExactTransferOn() &&
-        !Remote_IsNetworkGame && UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER) {
-        const int32_t uly[3] = {348, 373, 398};
-
-        for (int32_t i = 0; i < 3; ++i) {
-            button_exact[i] = new (std::nothrow) Button(448, uly[i], 14, 13);
-            exact_background[i] = new (std::nothrow) Image(448, uly[i], 14, 13);
-        }
-    }
 
     Text_TextBox(window.buffer, window.width, _(3a76), 327, 7, 158, 18, COLOR_GREEN, true);
 
@@ -2288,8 +2241,14 @@ void MobileBuildMenu::Build() {
                                          : event_click_path_build ? BUILD_MODE_PATH
                                                                   : BUILD_MODE_NORMAL;
 
+            UnitInfo* storage = nullptr;
+            const int32_t loaded = LoadExactCost(selector->GetLast(), &storage);
+
             if (BuildingSets_Begin(unit, placed_set, build_rate, static_cast<int32_t>(build_mode))) {
                 event_success = true;
+
+            } else {
+                UndoExactCost(storage, loaded);
             }
         }
 
@@ -2308,8 +2267,14 @@ void MobileBuildMenu::Build() {
                                      : event_click_path_build ? BUILD_MODE_PATH
                                                               : BUILD_MODE_NORMAL;
 
+        UnitInfo* storage = nullptr;
+        const int32_t loaded = LoadExactCost(unit_type, &storage);
+
         if (BuildMenu_StartBuild(unit, unit_type, build_rate, build_mode, auto_road_bridge)) {
             event_success = true;
+
+        } else {
+            UndoExactCost(storage, loaded);
         }
 
     } else {
@@ -2340,7 +2305,10 @@ FactoryBuildMenu::FactoryBuildMenu(UnitInfo* unit)
     build_rate_x2 = new (std::nothrow) Button(BLD2X_U, BLD2X_D, 292, 396);
     build_rate_x4 = new (std::nothrow) Button(BLD4X_U, BLD4X_D, 292, 421);
 
-    CreateBuildRateCheckboxes(371, 396, 421);
+    if (BuildMenu_IsDefaultRateOn()) {
+        button_default_rate = CreateCheckBox(340, _(e2cc));
+    }
+
     button_build_queue_delete = new (std::nothrow) Button(BLDDEL_U, BLDDEL_D, 412, 293);
     button_build_queue_repeat = new (std::nothrow) Button(BLDREP_U, BLDREP_D, 447, 322);
     button_build_queue_build = new (std::nothrow) Button(BLDBLD_U, BLDBLD_D, 548, 441);

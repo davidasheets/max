@@ -346,7 +346,7 @@ off in network games. The network protocol version is 5, older versions cannot j
 A bulldozer clearing large (2x2) debris or a constructor working on or waiting in a large (2x2) building or block is drawn
 over four squares, while the game still takes one corner square as its grid position. Units can attack it on any of the
 four squares (the attack cursor shows on all of them), but the range was checked from the corner square only: a unit that
-could reach the square nearest to it was told it could, and then did not fire. With "Hit units on large sites" set to Yes
+could reach the square nearest to it was told it could, and then did not fire. With "Hit units on large sites" set to On
 in the Rules dialog (`target_clearing_bulldozers` in `OPTIONS`, 1 by default for new games; setting key kept for save
 compatibility) every unit with a 2x2 footprint from `Access_GetUnitFootprint` (clearing bulldozers and constructors
 building or waiting on a 2x2 site or block) is aimed at on the square of its 2x2 footprint nearest to the attacker, for
@@ -358,7 +358,7 @@ save files; campaign and scenario games use the original rule, older custom save
 
 Two engineers can build a line (Path build) one behind the other in the same direction. When the engineer in front
 has finished its piece at the start of a turn, the one behind may try to step onto that square before the first has
-moved on, and in the original game its line then stops. With "Line builders wait" set to Yes in the Rules dialog
+moved on, and in the original game its line then stops. With "Line builders wait" set to On in the Rules dialog
 (`line_builders_wait` in `OPTIONS`, 1 by default for new games) an engineer building a line waits for an engineer
 building a line in front of it that is about to move on to its next square, and goes on when the square is free. If the
 engineer in front cannot go on (no material, end of its line, blocked itself) its line ends and so does the waiting
@@ -368,7 +368,7 @@ the save files; campaign and scenario games use the original rule, older custom 
 ### Pick up builders
 
 A constructor or engineer that has finished its building waits in it until you choose a square to leave to; with no
-free square around the building it is trapped. With "Pick up builders" set to Yes in the Rules dialog
+free square around the building it is trapped. With "Pick up builders" set to On in the Rules dialog
 (`transport_builders` in `OPTIONS`, 1 by default) an air transport in load mode can pick it up: point at the builder or
 its building, the transport flies to the builder's square, lands and loads it. A sea transport in load mode next to
 the building takes the builder in the same way, the builder leaves its building onto the transport. Either way the
@@ -382,7 +382,7 @@ network games, and can be changed in a running custom game from the Rules dialog
 When a complex runs short of material, fuel or gold, the production manager can either use the capacity its working
 mines still have free or move mining over from the other kinds. The original game compared the free capacity of only
 the last mine, and the wrong way round, so it often missed free capacity and cut material mining instead. With "Use
-spare mining" set to Yes in the Rules dialog (`mining_spare_capacity` in `OPTIONS`, 1 by default) the free capacity of
+spare mining" set to On in the Rules dialog (`mining_spare_capacity` in `OPTIONS`, 1 by default) the free capacity of
 all working mines is used first. It is kept in save files like the other rules.
 
 A stock never goes below zero any more: when a complex cannot cover its needs, the missing amount is not taken from an
@@ -391,7 +391,7 @@ rest of the game), and the power plants its fuel cannot pay for are switched off
 
 ### Repair units upgrade units
 
-With "Repair units upgrade" set to Yes in the Rules dialog (`repair_upgrades` in `OPTIONS`, 0 by default), a repair
+With "Repair units upgrade" set to On in the Rules dialog (`repair_upgrades` in `OPTIONS`, 0 by default), a repair
 unit can bring a land or sea unit next to it up to the team's latest research, as a depot would. Its popup menu gets
 an Upgrade button; in that mode the repair cursor shows over units that can be upgraded, and a click upgrades the unit
 for the same material a depot takes (a quarter of the unit's cost), paid from the repair unit's cargo. Buildings still
@@ -418,12 +418,12 @@ and older saves use the defaults.
 
 ### Favorite unit of a computer player
 
-With "Enable Favorite" set to Yes in the Rules dialog, page Favorite Units (`ai_favorite` in `OPTIONS`, 0 by default),
+With "Enable Favorite" set to On in the Rules dialog, page Favorite Units (`ai_favorite` in `OPTIONS`, 0 by default),
 each computer player rolls at the start of the game whether it has a favorite attack unit (Chance (%), 50 by default) and
 which one. Up to a set part of its upgrade gold (Gold share (%), 60 by default) goes into that unit, its research prefers
 what helps the unit most, and it builds more of them, until they are half of its army. The rest of its play stays that of its strategy.
 
-With "Based on strategy" set to Yes the strategy of the computer player names the unit instead of the roll: Air and Sea
+With "Based on strategy" set to On the strategy of the computer player names the unit instead of the roll: Air and Sea
 the Ground Attack Plane, Missiles the Missile Launcher, Tank horde the Tank, Scout horde and Fast attack the Scout. The
 other strategies (Defensive, Combined arms, Espionage, Fortress, Vanguard, Apex, Sovereign, Builder and Creeper) prefer
 no unit and roll as usual, and so does one whose unit cannot be picked. The chance counts here as well. When the
@@ -485,14 +485,14 @@ takes them all away.
 
 ### Default build speed
 
-In the build menus a checkbox sits left of each of the Build x1, Build x2 and Build x4 buttons. Checking one makes that
-speed the one the menu starts with and also selects it now; at most one box is checked, and unchecking it goes back to the
-original behaviour, where the menu starts with the speed the builder used last. The menu of constructors and engineers
+The build menus have a check box "Keep as default speed". Checking it makes the chosen speed the one the menu starts
+with; it is checked while the chosen speed is the default, and unchecking it goes back to the original behaviour, where
+the menu starts with the speed the builder used last. The menu of constructors and engineers
 and the menu of factories have a default of their own (`default_build_rate_builder` and `default_build_rate_factory` in
 the `PREFERENCES` section: 0 = none, 1, 2 or 4). The default always wins over the speed used last; the material the
 builder has still limits the speed as before, and the speed picked in the menu is the one the build uses. The repeat
 build key (C) repeats the speed of the last build and computer players are not affected. A training hall builds at the
-normal speed only. The checkboxes and the stored defaults can be turned off together in Controls
+normal speed only. The check box and the stored defaults can be turned off together in Controls
 (`build_rate_checkboxes`, 1 = on, 0 = off); the menus then work as in the original game.
 
 ### Price of speed
@@ -504,13 +504,14 @@ turn saved. A speed that the item cannot be built at has no line, and neither ha
 
 ### Exact cost transfer
 
-In the build menu of engineers and constructors a small T box sits right of each cost (x1, x2 and x4). When the builder
-stands next to a complex, a click on a T takes just enough raw material from the complex, or gives what the builder holds
-beyond the cost back to it, so that the builder holds exactly the cost of that speed (an engineer building a gun turret
-ends up with 8 for x1, 16 for x2, 24 for x4), selects that speed and draws the costs again. Material given back is cut to
-the free room of the complex, so nothing is lost. A T is grey when it cannot be done: no complex next to the builder, too
-little material in it, a cost above what the builder can carry, a speed the building's turns do not allow, or the builder
-holds the cost already. The switch `build_exact_transfer` (Controls, Unit actions, 1 = on) removes the boxes; not in
+The build menu of engineers and constructors has a check box "Load exact cost" for a builder next to a complex. With the
+box checked the builder takes just enough raw material from the complex when the build starts (Done, Path or Square), or
+gives what it holds beyond the cost back, so that it holds exactly the cost of the chosen speed (an engineer building a
+gun turret starts with 8 for x1, 16 for x2, 24 for x4). The speeds that the material of the complex pays for can be
+chosen as well, with their turns and costs. Nothing moves before the build starts, and Cancel leaves the material where
+it is. Material given back is cut to the free room of the complex, so nothing is lost. The box is dimmed when the cost of
+no speed can be loaded: no complex next to the builder, too little material in it, or costs above what the builder can
+carry. It is off each time the menu opens. The switch `build_exact_transfer` (Controls, Unit actions, 1 = on) removes the box; not in
 network games.
 
 ### Square build for engineers
@@ -772,7 +773,7 @@ work again when it is switched on); `rally_line` (Displays, Status marks) hides 
 
 ### Auto bulldozers
 
-With "Auto bulldozers" set to Yes in the Rules dialog (`auto_bulldozers` in `OPTIONS`, 1 by default) the popup menu of
+With "Auto bulldozers" set to On in the Rules dialog (`auto_bulldozers` in `OPTIONS`, 1 by default) the popup menu of
 a bulldozer of a human player has an Auto button, like the surveyor's Auto. A bulldozer on Auto stays where it is while
 there is nothing to do. When there is debris it can see and carry, it drives to the nearest piece that fits into its free
 cargo space, clears it, and goes on to the next nearest that fits (the unit info window shows "Auto clearing"). An empty
@@ -794,12 +795,12 @@ Any order you give the bulldozer (move, Sentry, Remove, Transfer) turns Auto off
 rule is the host's choice in network games (the bulldozer's orders reach the other players like those of a click) and
 computer players do not use it. Unlike the other rules it only helps the player, so it
 can be switched in any running game but a network game from the Rules dialog of the preferences, also in campaign and
-scenario games and in games saved before it existed (these start with the default, Yes). With the rule off, the Auto button is gone
+scenario games and in games saved before it existed (these start with the default, On). With the rule off, the Auto button is gone
 and bulldozers that were on Auto stop at their next turn.
 
 ### Auto repair units
 
-With "Auto repair" set to Yes in the Rules dialog (`auto_repair` in `OPTIONS`, 1 by default) the popup menu of a repair
+With "Auto repair" set to On in the Rules dialog (`auto_repair` in `OPTIONS`, 1 by default) the popup menu of a repair
 unit of a human player gets an Auto button (key 6), like the surveyor's Auto survey and the bulldozer's Auto. The Auto
 button opens a sub-menu: Repair, and with "Repair units upgrade" also on, Upgrade and Both; Area picks a work area (see
 Auto unit areas) and Off ends Auto.
@@ -818,7 +819,7 @@ reach, it waits where it is, stays on Auto and tries again every turn. The unit 
 Any order you give the repair unit (move, Fix, Upgrade, Transfer, Sentry) turns Auto off. The state is kept in the save
 files; the rule is the host's choice in network games and computer players do not use it. Like the auto bulldozer rule it
 only helps the player, so it can be switched in any running game but a network game from the Rules dialog of the
-preferences, also in campaign and scenario games and in games saved before it existed (these start with the default, Yes). With the rule off, the Auto
+preferences, also in campaign and scenario games and in games saved before it existed (these start with the default, On). With the rule off, the Auto
 button is gone and repair units that were on Auto stop at their next turn.
 
 A repair unit or supply truck on Auto that cannot reach the unit it chose (its move fails or gets stuck) marks it out of
@@ -831,7 +832,7 @@ off by default) is on: then auto repair and upgrade units also go to busy builde
 
 ### Auto supply trucks
 
-With "Auto supply" set to Yes in the Rules dialog (`auto_supply` in `OPTIONS`, 1 by default) the popup menu of a supply
+With "Auto supply" set to On in the Rules dialog (`auto_supply` in `OPTIONS`, 1 by default) the popup menu of a supply
 truck of a human player gets an Auto button (key 6), like the surveyor's Auto survey. A truck on Auto stays where it
 is while everything is supplied. A builder at work is supplied when its material will not last the item it is
 building any more (the game holds back exactly what the rest of the item costs, so the truck tops the builder up
@@ -846,12 +847,12 @@ The unit info window shows "Auto supplying".
 Any order you give the truck (move, Transfer, Sentry) turns Auto off. The state is kept in the save files; the rule
 is the host's choice in network games and computer players do not use it. Like the other auto rules it only helps the
 player, so it can be switched in any running game but a network game from the Rules dialog of the preferences, also in
-campaign and scenario games and in games saved before it existed (these start with the default, Yes). With the rule off
+campaign and scenario games and in games saved before it existed (these start with the default, On). With the rule off
 the Auto button is gone and supply trucks that were on Auto stop at their next turn.
 
 ### Auto scouts
 
-With "Auto scouting" set to Yes in the Rules dialog (`auto_scouting` in `OPTIONS`, 1 by default) the popup menu of a
+With "Auto scouting" set to On in the Rules dialog (`auto_scouting` in `OPTIONS`, 1 by default) the popup menu of a
 scout, an AWAC and a fast boat (the sea unit with the largest scan, 9 like the scout) of a human player gets an Auto
 button (key 1), like the surveyor's Auto survey. A scout on Auto explores on its own: it keeps driving to the part of
 the map that your team has not seen for the longest time. The game keeps a last seen map for each human team, the turn
@@ -877,7 +878,7 @@ afresh, which is cheap, the team's own units and buildings are seen again at onc
 in the save files (the extension `auto_scouts`). Any order you give the unit (move, attack, Sentry) turns Auto off. The
 rule is the host's choice in network games and computer players do not use it. Like the other auto rules it only helps
 the player, so it can be switched in any running game but a network game from the Rules dialog of the preferences, also
-in campaign and scenario games and in games saved before it existed (these start with the default, Yes). With the rule
+in campaign and scenario games and in games saved before it existed (these start with the default, On). With the rule
 off the Auto button is gone and scouts that were on Auto stop at their next turn.
 
 ### Surveyor coverage
@@ -1898,11 +1899,11 @@ Pointing at a button describes it at the bottom. Done closes the page; the dialo
 dialog can also be opened from the Options Menu of a custom game.
 
 The four dialogs are made alike. A dialog with several pages has a Page row at the top, labelled with the page number
-("Page 2 of 4"); its arrows (or a click on the field) switch the page. Every row has a label, left and right arrows and a black value field: a switch (On and Off, in
-Rules Yes and No), a choice with names, a number (click the field to type it) or a key (click the field, then press
+("Page 2 of 4"); its arrows (or a click on the field) switch the page. Every row has a label, left and right arrows and a black value field: a switch (On and
+Off), a choice with names, a number (click the field to type it) or a key (click the field, then press
 the key). Pointing at a row describes it at the bottom. Defaults puts back the rows of all pages of the dialog but
-not the colors; a dialog with color buttons (Displays, Keys) has a ResetClr button that puts back all its colors and
-nothing else. Cancel drops the changes of the dialog and Done keeps them and saves the settings. A row that has a color
+not the colors; a page with color buttons (in Displays and Keys) has a ResetClr button that puts back all colors of
+the dialog and nothing else. Cancel drops the changes of the dialog and Done keeps them and saves the settings. A row that has a color
 has a small color button right of its arrows that shows the color; a click on it opens a grid of 32 colors to the right of
 the button (below the row when the screen has no room there; the color in use has a white frame), a click on one of them gives it to the row, Esc or a click anywhere else
 closes the grid. Rows that share a color, such as Upgradeable Buildings and Upgradeable Units, show and change the same
@@ -1925,8 +1926,8 @@ start or the end of the turn, and Queued moves).
 | Unit actions | Max Material button | `max_material_button` (1) | the Max Material button of the allocation screen of mining stations |
 | Unit actions | Connector transfer | `connector_transfer` (1) | transfer from connectors and other buildings without cargo |
 | Unit actions | Start new buildings | `start_new_buildings` (1) | new eco-spheres, research centers and gold refineries start working as soon as they are built, as if Start was pressed (the production check switches them off when the complex cannot run them); off they wait for Start as in the original game |
-| Unit actions | Exact cost transfer | `build_exact_transfer` (1) | the T boxes beside the costs in the build menu of engineers and constructors that take or give back material so the builder holds exactly the cost, see Exact cost transfer |
-| Unit actions | Default build speed | `build_rate_checkboxes` (1) | the checkboxes beside Build x1, x2 and x4 in the build menus, and the default speeds they set (`default_build_rate_builder`, `default_build_rate_factory`), see Default build speed |
+| Unit actions | Exact cost transfer | `build_exact_transfer` (1) | the Load exact cost check box in the build menu of engineers and constructors: the builder takes or gives back material so that it starts with exactly the cost, see Exact cost transfer |
+| Unit actions | Default build speed | `build_rate_checkboxes` (1) | the Keep as default speed check box in the build menus, and the default speeds it sets (`default_build_rate_builder`, `default_build_rate_factory`), see Default build speed |
 | Unit actions | Follow button | `follow_button` (1) | a Follow button in the popup menu of mobile units, see Follow (not in network games) |
 | Unit actions | Factory rally point | `factory_rally` (1) | a Rally button in the popup menu of your factories, and finished units that leave the factory by themselves and go to its rally point, see Factory rally points |
 | Builders | Chained Path builds | `chained_paths` (1) | Shift + click while picking the end of an engineer's Path or the line of a constructor series adds the line and starts the next at its end, see Chained Path builds |
@@ -2383,7 +2384,7 @@ show the date only.
 ### Safe AI turn save
 
 A game saved while the computer players are taking their turn, or while units are moving or fighting, catches them half
-way: a unit between two squares, a computer player half through its plans. With "Safe AI turn save" set to Yes in the
+way: a unit between two squares, a computer player half through its plans. With "Safe AI turn save" set to On in the
 Rules dialog (`safe_save` in `OPTIONS`, 1 by default) such a save waits: the game says it will save as soon as the
 computer players are done, and writes the save at the start of your next turn (in simultaneous moves when the computer
 players have ended their turn and no unit is busy: moving, firing, landing, loading or unloading, entering or leaving a
@@ -2425,7 +2426,7 @@ auto-surveying surveyor, for instance) was half way into its next square kept an
 loading; older versions also forgot the second entry when a moving unit was picked up by an air transport or stored in a
 building. Such a square keeps an entry of a unit that has left it or was destroyed later: a surveyor with no hits left that cannot be removed. This version clears
 that entry when a unit is picked up or stored and keeps the in-transit state in the save files. With "Remove lost
-units" set to Yes in the Rules dialog (`repair_lost_units` in `OPTIONS`, 1 by default) loading a game also removes
+units" set to On in the Rules dialog (`repair_lost_units` in `OPTIONS`, 1 by default) loading a game also removes
 entries of units that are no longer in the game and entries on squares where a unit is not. This setting applies to
 every game you load (it is not kept in the save file) and not to network games; each removal is written to the log
 as `Map hash: removed ...`.
@@ -2571,7 +2572,7 @@ The game creates a new numbered folder `bugreports/001`, `002` and so on in the 
 | `units.csv` | every unit on the map, one row each: id, type, team, square, order and state, task, hits, ammunition, shots, speed, cargo, auto modes, claim of an auto unit, target, builder or transport, name (#291); opens in a spreadsheet |
 | `info.txt` | game version, date and time, turn, map, play mode, the teams (human or computer, difficulty), the selected unit, the mouse position on the map in grid squares, the marked units ("Units of interest": type, name, id, team, square, hits, order) and squares ("Points of interest", with what stands there), and at the end the line "Description:" with the description |
 
-The Reports button of the Load screen (from the main menu or the Files menu) opens the bug report viewer, see Bug
+The Bug reports button of the Load screen (from the main menu or the Files menu) opens the bug report viewer, see Bug
 report viewer. To load the saved game on another computer, copy `game.dta` into the save folder (the game folder) as
 `save10.dta` (or another free slot; `info.txt` names the file name for the kind of game, such as `.hot` for hot seat
 games) and load it from the Load menu. A game on a custom map needs that map in its `maps` folder. To send a bug report, write what went
@@ -2606,7 +2607,7 @@ opponents plan, so it cannot be used in network games.
 
 ### Bug report viewer
 
-The Reports button at the top right of the Load screen (main menu Load Game, and the Files menu in a game; not in
+The Bug reports button at the top right of the Load screen (main menu Load Game, and the Files menu in a game; not in
 network games) opens a screen with the bug reports of the game folder (#278). The list on the left shows each report's
 number, turn ("crash" for a report made from a crash) and date, the newest first; a click selects a report, the arrow
 keys, Page Up and Page Down move through the list, the mouse wheel scrolls it. The view on the right shows what the

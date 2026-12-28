@@ -130,7 +130,16 @@ Button* SaveLoadMenu_CreateButton(WinID wid, ResourceID up, ResourceID down, int
     button = new (std::nothrow) Button(up, down, ulx, uly);
 
     if (caption) {
+        const auto font = Text_GetFont();
+        const Rect bounds = button->GetBounds();
+
+        /* a caption that would run over the edges is written in the font of the texts */
+        if (Text_GetWidth(caption) > bounds.lrx - bounds.ulx - 10) {
+            Text_SetFont(GNW_TEXT_FONT_5);
+        }
+
         button->SetCaption(caption);
+        Text_SetFont(font);
     }
 
     button->SetFlags(0x0);
@@ -339,7 +348,7 @@ void SaveLoadMenu_Init(const MissionCategory mission_category, SaveSlot* slots, 
         /* the bug reports of the game folder, whose games can be loaded too */
         buttons[8] = SaveLoadMenu_CreateButton(
             window->id, SBLNK_UP, SBLNK_DN, WindowManager_ScaleUlx(window, SaveLoadMenu_ReportsButtonUlx),
-            WindowManager_ScaleUly(window, SaveLoadMenu_TopButtonsUly), _(e279), 1027);
+            WindowManager_ScaleUly(window, SaveLoadMenu_TopButtonsUly), _(e2ca), 1027);
 
         /* the game records, to look at and delete */
         buttons[9] = SaveLoadMenu_CreateButton(

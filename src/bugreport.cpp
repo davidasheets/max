@@ -282,7 +282,7 @@ static std::string BugReport_GetInfoText(const std::string& number, const std::s
         "Mouse position: {}\n"
         "{}"
         "Game file: {}\n"
-        "To load it: Load Game, Reports, select the report and Load; or copy game.dta to the save folder as {} and "
+        "To load it: Load Game, Bug reports, select the report and Load; or copy game.dta to the save folder as {} and "
         "load that slot\n",
         number, version, date, GameManager_TurnCounter, CustomMaps_GetWorldTitle(world), world,
         ResourceManager_MapSize.x, ResourceManager_MapSize.y, BugReport_GetPlayModeName(),

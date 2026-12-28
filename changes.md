@@ -165,9 +165,9 @@ Each one can be switched off in Controls.
 | Max Material (#27) | A button on the mining allocation screen gives the best fuel/material/gold split over all mines (free capacity to fuel last), with a Maintain Max Material check box (#266); its text and the caption of the button in light letters of a readable size ([issue 8](https://github.com/davidasheets/max/issues/8)). Changing a mine's allocation by hand clears it (#181). |
 | Connector transfer (#24) | Transfer from connectors and other buildings without cargo. |
 | Start new buildings | Eco-spheres, research centres and gold refineries start working as soon as they are built. |
-| Default build speed (#44, #58) | Check boxes beside Build x1/x2/x4, one default for builders and one for factories. Every unit pick goes back to the checked speed. |
+| Default build speed (#44, #58) | A check box "Keep as default speed" for the chosen speed ([issue 8](https://github.com/davidasheets/max/issues/8)), one default for builders and one for factories. Every unit pick goes back to the default speed. |
 | Price of speed (#335) | The build menus say under the picture what x2 and x4 save and cost against x1: turns, material, and material per turn saved. |
-| Exact cost transfer (#198) | A T box beside each cost in the build menu of engineers and constructors: next to a complex it takes or gives back raw material so the builder holds exactly the cost of that speed (what goes back is cut to the complex's free room). Grey when it cannot. Not in network games. |
+| Exact cost transfer (#198) | A check box "Load exact cost" in the build menu of engineers and constructors ([issue 8](https://github.com/davidasheets/max/issues/8)): next to a complex the builder takes or gives back raw material when the build starts, so that it holds exactly the cost of the chosen speed (what goes back is cut to the complex's free room). Dimmed when it cannot. Not in network games. |
 | Factory menu | Opens on the unit being built and keeps the shown unit when the build rate changes. |
 | Follow (#42) | A unit follows another of your units at the offset it had, and keeps off squares on the leader's path or right in front of it. It stops when the target is gone or the follower gets another order. |
 | Turrets back on sentry (#143, #255) | A gun turret, anti-aircraft turret, artillery turret or missile launcher of the player whose attack is over resets to its turret type's current Behavior panel default (Wait, Sentry units, Sentry buildings or Sentry both). On the Rules Combat page (#179) but kept in the player's settings, so it shows and changes the same in and out of a game; off by default; not in network games. |
@@ -459,7 +459,11 @@ All keys are on the Keys dialog:
   - Defaults, Cancel and Done.
 - **Colour buttons (#65, #80):** a colour button on every row with a colour opens a 32-colour grid to the right of the
   button. Colours follow Cancel and Done.
-  - The ResetClr button (#81) puts back only the colours; Defaults puts back only the values.
+  - The ResetClr button (#81) puts back only the colours; Defaults puts back only the values. It is only on pages with
+    colours ([issue 8](https://github.com/davidasheets/max/issues/8)).
+- **Texts** ([issue 8](https://github.com/davidasheets/max/issues/8)): the switches of Rules say On and Off like those of the other dialogs (they
+  said Yes and No), "Shift waypoints" fits its row, and the button of the bug reports on the Load screen says so
+  (it was "Reports", like the reports of the units).
 - **Displays:** pages Map markers, Status marks, Enemies, Storage marks, Panels and reports, Messages and hints, and
   Warnings.
 - **Controls:** pages Unit actions, Builders, Panel buttons and Moves (Fast computer turns and Slow AI in your view #139, queued moves

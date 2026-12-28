@@ -114,6 +114,16 @@ public:
      * are narrower then, so that they line up
      */
     [[nodiscard]] virtual bool HasColorButtons() const { return false; }
+    /* a row of the open page has one */
+    [[nodiscard]] bool HasPageColorButtons() const {
+        for (int32_t row = 0; row < GetRowCount(); ++row) {
+            if (GetRowColor(row) >= 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
     /* the palette index of the color button of the row, -1 for a row without one; a click on the button opens the grid
      * of colors, a click on one of them calls SetRowColor
      */
@@ -1278,7 +1288,6 @@ constexpr uint32_t SettingsNames_Mining[] = {SETTINGS_TEXT(ddcf), SETTINGS_TEXT(
  */
 class SettingsPagesModel : public AiSettingsModel {
     const uint32_t title;
-    const bool yes_no;
     const bool long_labels;
     const int32_t extra_label_width;
     bool has_colors{false};
@@ -1410,10 +1419,9 @@ protected:
     }
 
 public:
-    SettingsPagesModel(uint32_t title, std::vector<SettingsPage> pages, bool yes_no, bool long_labels,
+    SettingsPagesModel(uint32_t title, std::vector<SettingsPage> pages, bool long_labels,
                        int32_t extra_label_width)
         : title(title),
-          yes_no(yes_no),
           long_labels(long_labels),
           extra_label_width(extra_label_width),
           pages(std::move(pages)) {}
@@ -1466,7 +1474,7 @@ public:
 
         switch (data.kind) {
             case SETTINGS_ROW_SWITCH:
-                return value ? (yes_no ? _(d7a6) : _(d748)) : (yes_no ? _(d7a5) : _(d747));
+                return value ? _(d748) : _(d747);
 
             case SETTINGS_ROW_CHOICE:
                 return SettingsText(data.names[value - data.min_value]);
@@ -1909,7 +1917,7 @@ protected:
 
 public:
     explicit RulesModel(bool in_game)
-        : SettingsPagesModel(SETTINGS_TEXT(d7a8), MakePages(), true, true, 0),
+        : SettingsPagesModel(SETTINGS_TEXT(d7a8), MakePages(), true, 0),
           in_game(in_game),
           original_game(in_game ? OriginalGame_IsOn()
                                 : ResourceManager_GetSettings()->GetNumericValue("original_game") != 0),
@@ -2507,15 +2515,16 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
 
     DrawRows();
 
-    /* a dialog with color buttons has four buttons: Defaults, Default colors, Cancel and Done, half a step further
+    /* a page with color buttons has four buttons: Defaults, Default colors, Cancel and Done, half a step further
      * apart to each side
      */
     const int32_t step = layout.buttons_ulx[1] - layout.buttons_ulx[0];
-    const int32_t shift = model.HasColorButtons() ? step / 2 : 0;
+    const bool has_page_colors = model.HasPageColorButtons();
+    const int32_t shift = has_page_colors ? step / 2 : 0;
     int32_t buttons_ulx[3] = {layout.buttons_ulx[0] - shift, layout.buttons_ulx[1] + step - shift,
                               layout.buttons_ulx[2] + step - shift};
 
-    if (!model.HasColorButtons()) {
+    if (!has_page_colors) {
         buttons_ulx[1] = layout.buttons_ulx[1];
         buttons_ulx[2] = layout.buttons_ulx[2];
     }
@@ -2527,7 +2536,7 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
         button_defaults->Disable(false);
     }
 
-    if (model.HasColorButtons()) {
+    if (has_page_colors) {
         button_default_colors = CreateButton(HELPOK_U, HELPOK_D, buttons_ulx[0] + step, layout.buttons_uly, _(de2e),
                                              AI_SETTINGS_MENU_KEY_DEFAULT_COLORS, KCARG0);
     }
@@ -3730,7 +3739,7 @@ static void SettingsPagesMenu_Edit(SettingsPagesModel& model) {
 }
 
 void KeysMenu_Edit() {
-    SettingsPagesModel model(SETTINGS_TEXT(de07), KeysModel_MakePages(), false, true, 0);
+    SettingsPagesModel model(SETTINGS_TEXT(de07), KeysModel_MakePages(), true, 0);
 
     model.Load();
 
@@ -3741,7 +3750,7 @@ void DisplaysMenu_Edit() {
     /* "Mark range of selected" and "Storage bars: buildings" are longer than the labels of the other dialogs, the
      * values are short
      */
-    SettingsPagesModel model(SETTINGS_TEXT(de05), DisplaysModel_MakePages(), false, false, 12);
+    SettingsPagesModel model(SETTINGS_TEXT(de05), DisplaysModel_MakePages(), false, 12);
 
     model.Load();
 
@@ -3749,7 +3758,7 @@ void DisplaysMenu_Edit() {
 }
 
 void ControlsMenu_Edit() {
-    SettingsPagesModel model(SETTINGS_TEXT(de06), ControlsModel_MakePages(), false, true, 0);
+    SettingsPagesModel model(SETTINGS_TEXT(de06), ControlsModel_MakePages(), true, 0);
 
     model.Load();
 
