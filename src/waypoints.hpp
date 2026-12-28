@@ -37,6 +37,7 @@ class UnitInfo;
  */
 
 [[nodiscard]] bool Waypoints_IsOn();
+/* squares outside the map are never waypoints, neither added nor loaded from a save */
 void Waypoints_Add(const UnitInfo* unit, Point destination);
 /* item 240: a destination already in the unit's series is taken out of it, any other is added; true if it was added */
 bool Waypoints_Toggle(const UnitInfo* unit, Point destination);

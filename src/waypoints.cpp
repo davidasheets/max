@@ -50,6 +50,11 @@ UnitInfo* Waypoints_FindUnit(uint16_t id) {
     return nullptr;
 }
 
+bool Waypoints_IsOnMap(Point square) {
+    return square.x >= 0 && square.y >= 0 && square.x < ResourceManager_MapSize.x &&
+           square.y < ResourceManager_MapSize.y;
+}
+
 }  // namespace
 
 bool Waypoints_IsOn() {
@@ -57,7 +62,7 @@ bool Waypoints_IsOn() {
 }
 
 void Waypoints_Add(const UnitInfo* unit, Point destination) {
-    if (!unit) {
+    if (!unit || !Waypoints_IsOnMap(destination)) {
         return;
     }
 
@@ -71,7 +76,7 @@ void Waypoints_Add(const UnitInfo* unit, Point destination) {
 }
 
 bool Waypoints_Toggle(const UnitInfo* unit, Point destination) {
-    if (!unit) {
+    if (!unit || !Waypoints_IsOnMap(destination)) {
         return false;
     }
 
@@ -228,7 +233,12 @@ bool Waypoints_LoadState(const std::string& text) {
             std::vector<Point> pts;
 
             for (const auto& p : entry["points"]) {
-                pts.push_back(Point(p.value("x", 0), p.value("y", 0)));
+                const Point square(p.value("x", 0), p.value("y", 0));
+
+                /* an aircraft would fly there, beyond the edge of the map */
+                if (Waypoints_IsOnMap(square)) {
+                    pts.push_back(square);
+                }
             }
 
             if (id != 0 && !pts.empty()) {

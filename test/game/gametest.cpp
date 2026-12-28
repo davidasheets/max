@@ -61,9 +61,14 @@ void GameTest::SetUp() {
     }
 
     RepairUpgrade_InitOff();
+
+    old_map_size = ResourceManager_MapSize;
+    ResourceManager_MapSize = Point(64, 64);
 }
 
 void GameTest::TearDown() {
+    ResourceManager_MapSize = old_map_size;
+
     UnitsManager_MobileLandSeaUnits.Clear();
     UnitsManager_StationaryUnits.Clear();
     Hash_UnitHash.Clear();
@@ -127,8 +132,6 @@ void RealUnitsTest::SetUp() {
     GameTest::SetUp();
     LoadGameData();
 
-    old_map_size = ResourceManager_MapSize;
-    ResourceManager_MapSize = Point(64, 64);
     GameManager_SelectedUnit = nullptr;
 
     for (int32_t team = 0; team < PLAYER_TEAM_MAX; ++team) {
@@ -156,8 +159,6 @@ void RealUnitsTest::TearDown() {
         UnitsManager_TeamInfo[team].team_units = nullptr;
         UnitsManager_TeamInfo[team].heat_map.reset();
     }
-
-    ResourceManager_MapSize = old_map_size;
 }
 
 SmartPointer<UnitInfo> RealUnitsTest::AddReal(ResourceID unit_type, uint16_t team, uint32_t id, int32_t grid_x,

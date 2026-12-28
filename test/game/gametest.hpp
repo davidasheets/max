@@ -33,7 +33,8 @@
 #include "unitinfo.hpp"
 
 /* The base of the tests that use the game itself (max_game_tests): settings at their defaults in an empty folder of
- * their own, a single player custom game of the red player against green computer players, no units.
+ * their own, a single player custom game of the red player against green computer players on a map of 64 x 64 squares
+ * (without terrain), no units.
  */
 class GameTest : public ::testing::Test {
 protected:
@@ -58,10 +59,13 @@ protected:
     static void LoadGameData();
 
     std::filesystem::path folder;
+
+private:
+    Point old_map_size;
 };
 
 /* The base of the tests that need what the units can really do: every team has the unit values of the game without clan
- * and upgrades, the map has 64 x 64 squares (without terrain), and a unit has its flags and stands on its square.
+ * and upgrades, and a unit has its flags and stands on its square.
  */
 class RealUnitsTest : public GameTest {
 protected:
@@ -77,9 +81,6 @@ protected:
 
     /* new values of a type for units built or upgraded from now on */
     static void Improve(ResourceID unit_type, uint16_t team, char attribute, int32_t value);
-
-private:
-    Point old_map_size;
 };
 
 #endif /* GAMETEST_HPP */

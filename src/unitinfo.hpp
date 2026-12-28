@@ -82,6 +82,7 @@ private:
                                const char* digit3);
     void Regenerate();
     void StepMoveUnit(Point position);
+    void ShiftToSquare(Point position);
     void PrepareConstructionSite(ResourceID unit_type);
     void RenderShadow(Point point, int32_t image_id, Rect* bounds);
     void RenderSprite(Point point, int32_t image_base, Rect* bounds);
@@ -288,6 +289,10 @@ public:
     void FileLoad(SmartFileReader& file) noexcept;
     /* the states of the orders after a load, true if the unit was stopped in the middle of an action */
     bool ResetLoadedStates(bool states_kept);
+    /* for loaded saves: an aircraft beyond the edge of the map, or on its way there, stops on a free square of the map;
+     * true if the unit was one
+     */
+    bool ReturnToMap();
     void FileSave(SmartFileWriter& file) noexcept;
     static int32_t GetDrawLayer(ResourceID unit_type);
     bool IsVisibleToTeam(uint16_t team) const;

@@ -131,6 +131,11 @@ AirPath* Paths_GetAirPath(UnitInfo* unit) {
         end_y = unit->move_to_grid_y;
     }
 
+    /* no way leads off the map, see Paths_RequestPath() for the land and sea units */
+    if (end_x < 0 || end_x >= ResourceManager_MapSize.x || end_y < 0 || end_y >= ResourceManager_MapSize.y) {
+        return nullptr;
+    }
+
     distance_x = end_x - grid_x;
     distance_y = end_y - grid_y;
 

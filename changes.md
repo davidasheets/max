@@ -1029,6 +1029,10 @@ Found by playing, not reported as an issue:
 - **Unit audit:** a report-only consistency check of units, the map and containers after every load and at each turn
   start.
 - **Release builds:** a failed internal check is logged once and the game goes on.
+- **Aircraft outside the map:** an aircraft flew to any square a save named as its waypoint, also beyond the edge of the
+  map, and the next save with it was refused as damaged. Squares outside the map are no waypoints any more, an aircraft
+  gets no way that leads off the map, and a save with an aircraft out there loads: it comes back to the nearest free
+  square at the edge. Clicks in the game never gave such a waypoint, it was found with a save of a test build.
 - **Units in building attack mode in a damaged save:** a save without the list of these units made the game read past
   the end of the data. Such a list is now empty.
 

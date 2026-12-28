@@ -714,6 +714,11 @@ static void SaveLoad_LoadUnitStates(const bool states_kept) {
             if (ConstructorBlocks_IsWaitingInBlock(it->Get())) {
                 (*it).UpdateUnitDrawZones();
             }
+
+            if ((*it).ReturnToMap()) {
+                SDL_Log("SaveLoad: %s was outside the map or on its way there, it is back on the map.",
+                        UnitState_Describe(*it).c_str());
+            }
         }
     }
 

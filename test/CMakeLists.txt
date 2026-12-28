@@ -213,6 +213,7 @@ if(NOT MAX_ENABLE_LTO)
 	    game/elimination.cpp
 	    game/enemyrange.cpp
 	    game/buildwait.cpp
+	    game/mapedge.cpp
 	    game/mapmarks.cpp
 	    game/unitmenus.cpp
 	    game/fillarrival.cpp

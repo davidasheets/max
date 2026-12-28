@@ -2754,10 +2754,14 @@ void UnitInfo::FileLoad(SmartFileReader& file) noexcept {
     file.Read(grid_y);
 
     /* values a damaged file can hold that would index out of the game's tables: the unit is not set up and the load is
-     * refused at its end
+     * refused at its end; an aircraft that really flew beyond the edge of the map is no damage, it comes back
+     * (ReturnToMap)
      */
-    if (static_cast<uint32_t>(unit_type) >= UNIT_END || grid_x < 0 || grid_x >= ResourceManager_MapSize.x ||
-        grid_y < 0 || grid_y >= ResourceManager_MapSize.y) {
+    const bool is_outside =
+        grid_x < 0 || grid_x >= ResourceManager_MapSize.x || grid_y < 0 || grid_y >= ResourceManager_MapSize.y;
+    const bool is_flown_out = (flags & MOBILE_AIR_UNIT) && (x >> 6) == grid_x && (y >> 6) == grid_y;
+
+    if (static_cast<uint32_t>(unit_type) >= UNIT_END || (is_outside && !is_flown_out)) {
         file.SetFailed();
     }
 
@@ -3080,6 +3084,78 @@ void UnitInfo::FileLoad(SmartFileReader& file) noexcept {
     }
 
     UpdateUnitDrawZones();
+}
+
+bool UnitInfo::ReturnToMap() {
+    const auto is_on_map = [](const int32_t square_x, const int32_t square_y) {
+        return square_x >= 0 && square_x < ResourceManager_MapSize.x && square_y >= 0 &&
+               square_y < ResourceManager_MapSize.y;
+    };
+    const bool is_outside = !is_on_map(grid_x, grid_y);
+
+    if (!(flags & MOBILE_AIR_UNIT) ||
+        (!is_outside && (path == nullptr || is_on_map(path->GetEndX(), path->GetEndY())))) {
+        return false;
+    }
+
+    /* not BlockedOnPathRequest(): in a network game every computer loads the same save and does the same */
+    path = nullptr;
+    velocity = 0;
+    moved = 0;
+
+    if (HasMoveOrder()) {
+        RestoreOrders();
+    }
+
+    if (is_outside) {
+        const Point edge(std::clamp<int32_t>(grid_x, 0, ResourceManager_MapSize.x - 1),
+                         std::clamp<int32_t>(grid_y, 0, ResourceManager_MapSize.y - 1));
+
+        if (orders == ORDER_IDLE) {
+            // stored units are not on the map
+            grid_x = edge.x;
+            grid_y = edge.y;
+            Redraw();
+
+        } else {
+            // the nearest square without another aircraft, the one at the edge if there is none close by
+            const auto is_free = [&is_on_map](const int32_t square_x, const int32_t square_y) {
+                if (!is_on_map(square_x, square_y)) {
+                    return false;
+                }
+
+                if (const auto units = Hash_MapHash[Point(square_x, square_y)]) {
+                    for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+                        if ((*it).flags & MOBILE_AIR_UNIT) {
+                            return false;
+                        }
+                    }
+                }
+
+                return true;
+            };
+            const auto find_square = [&is_free, &edge]() {
+                for (int32_t ring = 0; ring <= 5; ++ring) {
+                    for (int32_t y = edge.y - ring; y <= edge.y + ring; ++y) {
+                        for (int32_t x = edge.x - ring; x <= edge.x + ring; ++x) {
+                            if (std::max(std::abs(x - edge.x), std::abs(y - edge.y)) == ring && is_free(x, y)) {
+                                return Point(x, y);
+                            }
+                        }
+                    }
+                }
+
+                return edge;
+            };
+
+            ShiftToSquare(find_square());
+        }
+
+    } else {
+        Redraw();
+    }
+
+    return true;
 }
 
 /* What a load makes of the states of orders in the middle of an action. A save that keeps the states continues them,
@@ -5039,6 +5115,30 @@ void UnitInfo::Regenerate() {
     damaged_this_turn = false;
 }
 
+/* Puts the unit on another square at once, with the map, the visible squares and the replay.
+ */
+void UnitInfo::ShiftToSquare(Point position) {
+    SmartPointer<UnitInfo> unit_copy = MakeCopy();
+
+    RemoveInTransitUnitFromMapHash();
+
+    Hash_MapHash.Remove(this);
+
+    RefreshScreen();
+
+    grid_x = position.x;
+    grid_y = position.y;
+
+    GameRecord_AddStep(this, unit_copy->grid_x, unit_copy->grid_y);
+
+    Hash_MapHash.Add(this);
+
+    Redraw();
+
+    Access_UpdateMapStatus(this, true);
+    Access_UpdateMapStatus(&*unit_copy, false);
+}
+
 void UnitInfo::StepMoveUnit(Point position) {
     ++position.y;
 
@@ -5053,25 +5153,7 @@ void UnitInfo::StepMoveUnit(Point position) {
                     position.y < ResourceManager_MapSize.y &&
                     Access_IsAccessible(unit_type, team, position.x, position.y,
                                         AccessModifier_IgnoreVisibility | AccessModifier_SameClassBlocks)) {
-                    SmartPointer<UnitInfo> unit_copy = MakeCopy();
-
-                    RemoveInTransitUnitFromMapHash();
-
-                    Hash_MapHash.Remove(this);
-
-                    RefreshScreen();
-
-                    grid_x = position.x;
-                    grid_y = position.y;
-
-                    GameRecord_AddStep(this, unit_copy->grid_x, unit_copy->grid_y);
-
-                    Hash_MapHash.Add(this);
-
-                    Redraw();
-
-                    Access_UpdateMapStatus(this, true);
-                    Access_UpdateMapStatus(&*unit_copy, false);
+                    ShiftToSquare(position);
 
                     if (HasMoveOrder()) {
                         BlockedOnPathRequest();
