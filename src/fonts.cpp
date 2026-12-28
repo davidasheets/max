@@ -27,3 +27,5 @@ FontColor Fonts_DarkGrayColor(179, 215, 199);
 FontColor Fonts_BrightBrownColor(164, 173, 199);
 FontColor Fonts_BrightYellowColor(162, 8, 199);
 FontColor Fonts_BrightSilverColor(162, 172, 199);
+/* barely lighter than the stone of the buttons */
+FontColor Fonts_FadedColor(166, 169, 169);

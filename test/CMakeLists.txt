@@ -65,6 +65,8 @@ add_executable(
     ../src/buttonpicture.cpp
     researchcost.cpp
     ../src/researchcost.cpp
+    taskorder.cpp
+    ../src/taskorder.cpp
     researchbalance.cpp
     ../src/researchbalance.cpp
     displaymemory.cpp

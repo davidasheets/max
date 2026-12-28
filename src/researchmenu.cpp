@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
 
 #include "cursor.hpp"
 #include "drawmap.hpp"
@@ -60,6 +61,16 @@ constexpr int32_t RESEARCH_KEY_POINTS_ON = 1130;
 constexpr int32_t RESEARCH_KEY_POINTS_OFF = 1131;
 constexpr int32_t RESEARCH_KEY_TURNS_ON = 1132;
 constexpr int32_t RESEARCH_KEY_TURNS_OFF = 1133;
+
+/* the rows of the topics are 28 pixels apart, the controls of a row are 17 pixels high */
+static constexpr int32_t ResearchMenu_RowUly{70};
+static constexpr int32_t ResearchMenu_RowDistance{28};
+
+static const char* ResearchMenu_GetTopicName(int32_t topic) {
+    const char* const names[] = {_(4cd5), _(7382), _(86bc), _(a592), _(07f9), _(5857), _(920c), _(dbae)};
+
+    return names[topic];
+}
 
 class ResearchMenu;
 
@@ -110,6 +121,13 @@ class ResearchMenu : public Window {
     ResearchBalanceMode balance_mode;
 
     ResearchControl topics[RESEARCH_TOPIC_COUNT];
+
+    /* item 120: the strip with the numbers of the topic under the mouse, what is behind it, and the topic (-1: none) */
+    std::unique_ptr<Image> image_details_bg;
+    int32_t details_topic{-1};
+
+    void DrawDetails();
+    void UpdateDetails();
 
     friend void ResearchMenu_OnClick_Done(ButtonID bid, intptr_t value);
     friend void ResearchMenu_OnClick_Help(ButtonID bid, intptr_t value);
@@ -571,7 +589,7 @@ void ResearchControl::SetValue(uint16_t value) {
 }
 
 /* the checkbox of the default topic is checked or unchecked; a checked one is named in the middle of the strip under
- * the row, where the numbers of the research details leave room
+ * the row
  */
 void ResearchControl::SetDefault(bool checked, bool redraw) {
     if (button_default) {
@@ -611,14 +629,12 @@ void ResearchControl::Init(ResearchMenu* menu, uint8_t research_topic_index, uin
     int32_t uly_slider;
     uint8_t* icon;
     struct ImageSimpleHeader* image;
-    const char* const ResearchMenu_TopicLabels[] = {_(4cd5), _(7382), _(86bc), _(a592),
-                                                    _(07f9), _(5857), _(920c), _(dbae)};
 
     research_menu = menu;
     topic_index = research_topic_index;
     topic_value = research_topic_value;
 
-    uly_slider = topic_index * 28 + 70;
+    uly_slider = topic_index * ResearchMenu_RowDistance + ResearchMenu_RowUly;
 
     research_menu->FillWindowInfo(&window);
 
@@ -668,29 +684,7 @@ void ResearchControl::Init(ResearchMenu* menu, uint8_t research_topic_index, uin
 
     SetDefault(research_menu->GetDefaultTopic() == topic_index, false);
 
-    Text_TextBox(&window, ResearchMenu_TopicLabels[topic_index], 185, uly_slider, 49, 15, false, true);
-
-    /* item 120: in the strip under the row (the rows are 28 pixels apart, the controls of a row 17 pixels high) the
-     * research center turns still needed for the next level and all the turns spent on the topic so far, under the
-     * Labs and the Turns columns. The game keeps the level and the turns left, the turns spent follow from the cost of
-     * the levels (see researchcost.hpp). The turns to the next level at the allocation are the number in the Turns
-     * column, and only the allocation changes with the slider, so the strip is drawn once.
-     */
-    if (ResourceManager_GetSettings()->GetNumericValue("research_details", 1) != 0) {
-        const ResearchTopic& topic_state = UnitsManager_TeamInfo[research_menu->GetTeam()].research_topics[topic_index];
-        const int32_t factor =
-            ResourceManager_GetSettings()->GetNumericValue(menu_research_factor_setting[topic_index]);
-        const int64_t spent =
-            ResearchCost_GetTotalSpent(topic_state.research_level, topic_state.turns_to_complete, factor);
-        char text[100];
-
-        SDL_snprintf(text, sizeof(text), _(de92),
-                     ResearchCost_GetTurnsLeft(topic_state.research_level, topic_state.turns_to_complete, factor));
-        Text_TextLine(&window, text, 28, uly_slider + 17, Text_GetWidth(text) + 2, false);
-
-        SDL_snprintf(text, sizeof(text), _(de95), static_cast<int32_t>(std::min<int64_t>(spent, INT32_MAX)));
-        Text_TextLine(&window, text, 333 - Text_GetWidth(text), uly_slider + 17, Text_GetWidth(text) + 2, false);
-    }
+    Text_TextBox(&window, ResearchMenu_GetTopicName(topic_index), 185, uly_slider, 49, 15, false, true);
 
     icon = ResourceManager_LoadResource(ResearchMenu_TopicIcons[topic_index]);
     image = reinterpret_cast<struct ImageSimpleHeader*>(icon);
@@ -943,6 +937,12 @@ ResearchMenu::ResearchMenu(uint16_t team) : Window(RSRCHPIC, GameManager_GetDial
         default_topic = -1;
     }
 
+    /* between the last topic and the buttons */
+    if (ResourceManager_GetSettings()->GetNumericValue("research_details", 1) != 0) {
+        image_details_bg = std::make_unique<Image>(26, 283, 310, 10);
+        image_details_bg->Copy(&window);
+    }
+
     memset(research_topics, 0, sizeof(research_topics));
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
@@ -1022,6 +1022,73 @@ void ResearchMenu::SetDefaultTopic(int32_t topic) {
     for (int32_t i = 0; i < RESEARCH_TOPIC_COUNT; ++i) {
         topics[i].SetDefault(i == topic, true);
     }
+
+    DrawDetails();
+}
+
+/* Item 120: for the topic under the mouse all the turns that research centers spent on it so far, and those still
+ * needed for the next level, light on dark. The game keeps the level and the turns left, the turns spent follow from the cost
+ * of the levels (see researchcost.hpp). The numbers do not change with the slider.
+ */
+void ResearchMenu::DrawDetails() {
+    if (!image_details_bg) {
+        return;
+    }
+
+    WindowInfo window;
+
+    FillWindowInfo(&window);
+
+    if (details_topic < 0) {
+        constexpr int32_t last_topic = RESEARCH_TOPIC_COUNT - 1;
+
+        /* the name of the default topic under the last row was covered */
+        image_details_bg->Write(&window);
+        topics[last_topic].SetDefault(default_topic == last_topic, true);
+
+    } else {
+        const ResearchTopic& topic = UnitsManager_TeamInfo[team].research_topics[details_topic];
+        const int32_t factor =
+            ResourceManager_GetSettings()->GetNumericValue(menu_research_factor_setting[details_topic]);
+        const int64_t spent = ResearchCost_GetTotalSpent(topic.research_level, topic.turns_to_complete, factor);
+        const int32_t ulx = image_details_bg->GetULX();
+        const int32_t uly = image_details_bg->GetULY();
+        const int32_t width = image_details_bg->GetWidth();
+        const int32_t height = image_details_bg->GetHeight();
+        char text[200];
+
+        SDL_snprintf(text, sizeof(text), _(e2c6), ResearchMenu_GetTopicName(details_topic),
+                     static_cast<int32_t>(std::min<int64_t>(spent, INT32_MAX)),
+                     ResearchCost_GetTurnsLeft(topic.research_level, topic.turns_to_complete, factor));
+
+        buf_fill(&window.buffer[uly * window.width + ulx], width, height, window.width, COLOR_BLACK);
+
+        Text_SetFont(GNW_TEXT_FONT_2);
+        Text_TextBox(window.buffer, window.width, text, ulx, uly, width, height, 0xA2, true);
+        Text_SetFont(GNW_TEXT_FONT_5);
+    }
+
+    image_details_bg->Draw(window.id);
+}
+
+void ResearchMenu::UpdateDetails() {
+    int32_t mouse_x;
+    int32_t mouse_y;
+    int32_t topic = -1;
+
+    GetCursorPosition(mouse_x, mouse_y);
+
+    /* half of the gap between two rows belongs to each of them */
+    mouse_y -= ResearchMenu_RowUly - (ResearchMenu_RowDistance - 17) / 2;
+
+    if (mouse_x >= 20 && mouse_x < 356 && mouse_y >= 0 && mouse_y < RESEARCH_TOPIC_COUNT * ResearchMenu_RowDistance) {
+        topic = mouse_y / ResearchMenu_RowDistance;
+    }
+
+    if (topic != details_topic) {
+        details_topic = topic;
+        DrawDetails();
+    }
 }
 
 /* only one of the Points and Turns buttons is on; a button that is switched on spreads the research centers at once */
@@ -1094,6 +1161,7 @@ void ResearchMenu::Run() {
         }
 
         ProcessKey(key);
+        UpdateDetails();
 
         GameManager_ProcessState(true);
     }

@@ -1946,14 +1946,6 @@
 			"es-ES": "Ninguna fábrica está inactiva.",
 			"ru-RU": "Нет простаивающих заводов."
 		},
-		"de92": {
-			"en-US": "To go: %i",
-			"fr-FR": "Reste : %i",
-			"de-DE": "Noch: %i",
-			"it-IT": "Mancano: %i",
-			"es-ES": "Faltan: %i",
-			"ru-RU": "Осталось: %i"
-		},
 		"de93": {
 			"en-US": "Research details",
 			"fr-FR": "Détails de recherche",
@@ -1963,20 +1955,12 @@
 			"ru-RU": "Детали исследований"
 		},
 		"de94": {
-			"en-US": "Yes: the Research Topics screen shows under each topic the research center turns still needed for the next level (To go) and all the turns spent on the topic so far (Spent: finished levels and the progress in the current one). Off: the screen of the original game.",
-			"fr-FR": "Oui : l'écran Sujets de Recherche montre sous chaque sujet les tours de centre de recherche encore nécessaires pour le niveau suivant (Reste) et tous les tours déjà dépensés pour le sujet (Dépensé : niveaux terminés et progrès du niveau en cours). Désactivé : écran du jeu original.",
-			"de-DE": "Ja: Der Forschungs-Themen-Bildschirm zeigt unter jedem Thema die Forschungszentrum-Runden, die für die nächste Stufe noch fehlen (Noch), und alle bisher für das Thema aufgewendeten Runden (Aufgewendet: fertige Stufen und der Fortschritt der laufenden). Aus: Bildschirm des Originalspiels.",
-			"it-IT": "Sì: la schermata Argomenti di Ricerca mostra sotto ogni argomento i turni del centro di ricerca ancora necessari per il prossimo livello (Mancano) e tutti i turni già spesi per l'argomento (Speso: livelli finiti e progresso del livello in corso). Disattivato: schermata del gioco originale.",
-			"es-ES": "Sí: la pantalla Temas de investigación muestra bajo cada tema los turnos del centro de investigación que aún faltan para el siguiente nivel (Faltan) y todos los turnos gastados en el tema (Gastado: niveles terminados y progreso del actual). Desactivado: pantalla del juego original.",
-			"ru-RU": "Да: на экране «Изучаемые Темы» под каждой темой показано, сколько ходов исследовательского центра ещё нужно до следующего уровня (Осталось) и сколько всего затрачено на тему (Затрачено: завершённые уровни и прогресс текущего). Выкл: экран оригинальной игры."
-		},
-		"de95": {
-			"en-US": "Spent: %i",
-			"fr-FR": "Dépensé : %i",
-			"de-DE": "Aufgewendet: %i",
-			"it-IT": "Speso: %i",
-			"es-ES": "Gastado: %i",
-			"ru-RU": "Затрачено: %i"
+			"en-US": "Yes: the Research Topics screen shows for the topic under the mouse the points (research center turns) spent so far and those the next level still needs.",
+			"fr-FR": "Oui : l'écran Sujets de Recherche montre pour le sujet sous la souris les points (tours de centre) dépensés et ceux qui manquent pour le niveau suivant.",
+			"de-DE": "Ja: Der Forschungs-Themen-Bildschirm zeigt für das Thema unter der Maus die aufgewendeten Punkte (Zentrum-Runden) und die bis zur nächsten Stufe fehlenden.",
+			"it-IT": "Sì: la schermata Argomenti di Ricerca mostra per l'argomento sotto il mouse i punti (turni dei centri) spesi e quelli mancanti al prossimo livello.",
+			"es-ES": "Sí: la pantalla Temas de investigación muestra, del tema bajo el ratón, los puntos (turnos de centro) gastados y los que faltan para el siguiente nivel.",
+			"ru-RU": "Да: на экране «Изучаемые Темы» для темы под мышью показано, сколько очков (ходов центров) потрачено и сколько осталось до следующего уровня."
 		},
 		"de61": {
 			"en-US": "Group %i is empty",
@@ -19012,6 +18996,38 @@
 			"it-IT": "La partita non viene più registrata. La vecchia resta.",
 			"es-ES": "La partida ya no se graba. La grabación antigua queda.",
 			"ru-RU": "Игра больше не записывается. Старая запись останется."
+		},
+		"e2c6": {
+			"en-US": "%s: %i points spent, %i to go",
+			"fr-FR": "%s : %i points dépensés, reste %i",
+			"de-DE": "%s: %i Punkte aufgewendet, noch %i",
+			"it-IT": "%s: %i punti spesi, ne mancano %i",
+			"es-ES": "%s: %i puntos gastados, faltan %i",
+			"ru-RU": "%s: потрачено очков: %i, осталось: %i"
+		},
+		"e2c7": {
+			"en-US": "Builders and units",
+			"fr-FR": "Bâtisseurs et unités",
+			"de-DE": "Bauarbeiter und Einheiten",
+			"it-IT": "Costruttori e unità",
+			"es-ES": "Constructores y unidades",
+			"ru-RU": "Строители и юниты"
+		},
+		"e2c8": {
+			"en-US": "Buildings",
+			"fr-FR": "Bâtiments",
+			"de-DE": "Gebäude",
+			"it-IT": "Edifici",
+			"es-ES": "Edificios",
+			"ru-RU": "Здания"
+		},
+		"e2c9": {
+			"en-US": "Problems",
+			"fr-FR": "Problèmes",
+			"de-DE": "Probleme",
+			"it-IT": "Problemi",
+			"es-ES": "Problemas",
+			"ru-RU": "Проблемы"
 		},
 		"dfa0": {
 			"en-US": "The map %s is added to your maps.",

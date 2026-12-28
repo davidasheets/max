@@ -1330,7 +1330,7 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Panels, reports | Upgrade cost hints | `upgrade_cost_hints` (1) | the cost shown over Upgrade and Upgrade All in the popup menu |
 | Panels, reports | Turn overview | `turn_overview` (0) | a summary of the last turn in the corner window, see Turn overview |
 | Panels, reports | Economy report | `economy_report` (1) | the Economy tab of the Reports screen (the numbers are still recorded), see Economy report |
-| Panels, reports | Research details | `research_details` (1) | the turns still needed for the next level and the turns spent so far under each topic of the Research Topics screen, see Research details
+| Panels, reports | Research details | `research_details` (1) | the points spent so far and those still to go for the topic under the mouse on the Research Topics screen, see Research details
 | Panels, reports | Default topic | `research_default_topic` (1) | the checkbox of each topic on the Research Topics screen that sets the default topic of new research centers, see Default research topic
 | Panels, reports | Points and Turns buttons | `research_balance_buttons` (1) | the Points and Turns buttons of the Research Topics screen that spread the research centers over the topics, see Points and Turns buttons
 | Panels, reports | Remember buttons | `remember_display_buttons` (1) | the display buttons of the panel and the zoom stay as you left them for the next game and in the save file, see Remember display buttons |
@@ -1805,10 +1805,17 @@ is not asked: emptying it first would not make room for more. The setting is
 ### End turn checklist
 
 The End turn checklist (`end_turn_checklist`, the Tasks button row of Controls, on by default) adds a Tasks button left of End Turn, made like the End Turn button (the same picture, the caption in the same font), with the Move button left of it. Clicking it
-opens a drop-down panel under the button with one line per kind of unfinished thing, each with a count: builders
-waiting to leave, units waiting in factories, idle builders, idle surveyors, idle factories (the F kind of the cycle buttons), buildings switched off, non-generators switched off (the switched off
-buildings other than power generators and power stations, which are often off on purpose), units with moves left,
-damaged units and wasted production (mining stations that lose cargo this turn, see Wasted production markers). Each line is made like the Tasks button (the End Turn pictures, the caption in the same font and colour) with the name on
+opens a drop-down panel under the button with one line per kind of unfinished thing, each with a count, in three groups:
+
+- **Builders and units:** builders waiting to leave, idle builders, idle surveyors, units waiting in factories, units with
+  moves left.
+- **Buildings:** idle factories (the F kind of the cycle buttons), buildings switched off. Those that are not power
+  generators or power stations are the N kind of the cycle buttons.
+- **Problems:** damaged units and wasted production (mining stations that lose cargo this turn, see Wasted production
+  markers).
+
+Lines with nothing to do are faded and come last in their group. The order is made when the panel opens, so no line moves
+while you click through them. Each line is made like the Tasks button (the End Turn pictures) with the name on
 the left and the count on the right; the lines touch and the panel is as wide as its longest line. A click on a line
 selects and centers on the next unit of that kind and the panel stays open, so the next click goes on to the next unit
 and you can step through them. Right of the panel, at the height of the line you clicked last, a small black box shows
@@ -1818,13 +1825,13 @@ closes when the turn ends or a menu or dialog opens.
 
 With End turn confirm (`end_turn_confirm`, Displays dialog, Warnings page, off by default) the End Turn button first opens a prompt that tells how many
 things are unfinished and asks whether to end the turn anyway; OK ends it, Cancel keeps the turn. The count is the sum
-of the checklist lines (the non-generators line, the N kind of the cycle buttons, is part of the switched off line and is not counted twice; idle factories are a hint and are not counted). The panel itself does not require the confirm switch.
+of the checklist lines (idle factories are a hint and are not counted). The panel itself does not require the confirm switch.
 
 ### Research details
 
-The Research Topics screen (the Research button of a research center) shows under each topic, in the strip between the rows,
-the research center turns that are still needed for the next level (To go) on the left and all the research center turns
-spent on the topic so far (Spent) on the right, in the colors of the screen's other labels. The game does not store what was
+The Research Topics screen (the Research button of a research center) shows, in a line above its buttons, the numbers of
+the topic under the mouse: the points spent on it so far and the points still to go to the next level. A point is one turn
+of one research center. The game does not store what was
 spent, so the number is computed: the cost of every finished level, as the game works it out when it starts a level
 (from the level and the research factor of the topic in the rules), plus the progress in the level in progress (its cost
 less the turns that are left). A level that was not started has its whole cost left. The turns to the next level at the

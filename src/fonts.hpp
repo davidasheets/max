@@ -46,5 +46,6 @@ extern FontColor Fonts_DarkGrayColor;
 extern FontColor Fonts_BrightBrownColor;
 extern FontColor Fonts_BrightYellowColor;
 extern FontColor Fonts_BrightSilverColor;
+extern FontColor Fonts_FadedColor;
 
 #endif /* FONTS_HPP */

@@ -9299,92 +9299,15 @@
 					"hu-HU": "Ez az ablak a KÖLTSÉG kutatásához szükséges körök számát mutatja. A kutatás meggyorsításához állíts több kutatóközpontot ugyanarra a témára."
 				}
 			},
-			"ATTACK_DETAILS": {
+			"TOPIC_DETAILS": {
 				"coordinates": {
-					"ux": 246,
-					"uy": 163,
-					"lx": 557,
-					"ly": 171
-				},
-				"text": {
-					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
-				}
-			},
-			"SHOTS_DETAILS": {
-				"coordinates": {
-					"ux": 246,
-					"uy": 191,
-					"lx": 557,
-					"ly": 199
-				},
-				"text": {
-					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
-				}
-			},
-			"AMMO_DETAILS": {
-				"coordinates": {
-					"ux": 246,
-					"uy": 219,
-					"lx": 557,
-					"ly": 227
-				},
-				"text": {
-					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
-				}
-			},
-			"ARMOR_DETAILS": {
-				"coordinates": {
-					"ux": 246,
-					"uy": 248,
-					"lx": 557,
-					"ly": 256
-				},
-				"text": {
-					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
-				}
-			},
-			"HITS_DETAILS": {
-				"coordinates": {
-					"ux": 246,
-					"uy": 276,
-					"lx": 557,
-					"ly": 284
-				},
-				"text": {
-					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
-				}
-			},
-			"MOVEMENT_DETAILS": {
-				"coordinates": {
-					"ux": 246,
-					"uy": 304,
-					"lx": 557,
-					"ly": 312
-				},
-				"text": {
-					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
-				}
-			},
-			"SCAN_DETAILS": {
-				"coordinates": {
-					"ux": 246,
-					"uy": 333,
-					"lx": 557,
-					"ly": 341
-				},
-				"text": {
-					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
-				}
-			},
-			"PRICE_DETAILS": {
-				"coordinates": {
-					"ux": 246,
+					"ux": 250,
 					"uy": 359,
-					"lx": 557,
-					"ly": 367
+					"lx": 559,
+					"ly": 368
 				},
 				"text": {
-					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
+					"en-US": "For the topic under the mouse: the points spent on it so far (the finished levels and the progress in the current one) and the points still to go to the next level. A point is one turn of one research center. The number of turns at the right of a row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
 				}
 			},
 			"POINTS_BUTTON": {

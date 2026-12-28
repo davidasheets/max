@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdlib>
+#include <string>
 
 #include "complex.hpp"
 #include "cursor.hpp"
@@ -145,6 +146,7 @@ class AllocMenu : public Window {
 
     void Deinit();
     void InitButton(int32_t index);
+    void SetTwoLineCaption(int32_t index);
     void DrawCargoBars();
     static int32_t Balance(Complex* complex, int32_t cargo_type, int32_t material1, int32_t material2);
     int32_t GetHorizontalBarClickValue(WinID wid, int32_t material);
@@ -227,7 +229,7 @@ AllocMenu::AllocMenu(UnitInfo* unit) : Window(ALLOCFRM, GameManager_GetDialogWin
 
         Text_SetFont(GNW_TEXT_FONT_5);
         Text_TextBox(window.buffer, window.width, _(d8a7), AllocMenu_KeepUlx + 25, AllocMenu_KeepUly - 4, 148, 28,
-                     COLOR_GREEN, false, true);
+                     GNW_TEXT_OUTLINE | 0xFF, false, true);
     }
 
     DrawCargoBars();
@@ -237,13 +239,31 @@ AllocMenu::AllocMenu(UnitInfo* unit) : Window(ALLOCFRM, GameManager_GetDialogWin
 
 AllocMenu::~AllocMenu() {}
 
+/* the first word of the caption above the others: on one line it would run over the edge in some languages */
+void AllocMenu::SetTwoLineCaption(int32_t index) {
+    const std::string caption(allocation_menu_controls[index].label);
+    const size_t space = caption.find(' ');
+    const std::string lines[] = {caption.substr(0, space),
+                                 space == std::string::npos ? "" : caption.substr(space + 1)};
+    const Rect button = buttons[index]->GetBounds();
+    const int32_t width = button.lrx - button.ulx;
+    const int32_t line_height = Text_GetHeight();
+    const int32_t uly = (button.lry - button.uly - 2 * line_height) / 2;
+
+    for (int32_t i = 0; i < 2; ++i) {
+        Rect bounds = {0, uly + i * line_height, width, uly + (i + 1) * line_height};
+
+        buttons[index]->SetCaption(lines[i].c_str(), &bounds, Fonts_BrightSilverColor, Fonts_BrightSilverColor);
+    }
+}
+
 void AllocMenu::InitButton(int32_t index) {
     struct AllocMenuControlItem* control;
 
     control = &allocation_menu_controls[index];
 
-    /* item 266: the Max Material caption fits its button in the smaller font */
-    Text_SetFont(index == ALLOCATION_MENU_MAX_MATERIAL_BUTTON ? GNW_TEXT_FONT_2 : GNW_TEXT_FONT_1);
+    /* the Max Material caption is too long for the font of the other buttons */
+    Text_SetFont(index == ALLOCATION_MENU_MAX_MATERIAL_BUTTON ? GNW_TEXT_FONT_5 : GNW_TEXT_FONT_1);
 
     if (control->image_id == INVALID_ID) {
         buttons[index] = new (std::nothrow)
@@ -255,7 +275,12 @@ void AllocMenu::InitButton(int32_t index) {
                                                    control->bounds.ulx, control->bounds.uly);
 
         if (control->label) {
-            buttons[index]->SetCaption(control->label);
+            if (index == ALLOCATION_MENU_MAX_MATERIAL_BUTTON) {
+                SetTwoLineCaption(index);
+
+            } else {
+                buttons[index]->SetCaption(control->label);
+            }
         }
     }
 

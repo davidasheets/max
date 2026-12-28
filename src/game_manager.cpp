@@ -123,6 +123,7 @@
 #include "taskautosupply.hpp"
 #include "taskdebugger.hpp"
 #include "taskfollow.hpp"
+#include "taskorder.hpp"
 #include "teamvoices.hpp"
 #include "text.hpp"
 #include "ticktimer.hpp"
@@ -14204,20 +14205,28 @@ void GameManager_MenuClickCycleUnit(int32_t direction) {
  */
 
 /* the lines of the checklist: the categories of the cycle buttons plus the mines that lose production (item 48), in
- * the order of the plan
+ * the order of the panel (see taskorder.hpp)
  */
-static constexpr int32_t Checklist_RowCount{10};
+static constexpr int32_t Checklist_RowCount{9};
 /* the line that is not a cycle button category */
 static constexpr int32_t Checklist_RowWastedProduction{-1};
 static constexpr int32_t Checklist_RowKinds[Checklist_RowCount] = {
-    CYCLE_CATEGORY_WAITING_BUILDERS,   CYCLE_CATEGORY_WAITING_IN_FACTORIES, CYCLE_CATEGORY_IDLE_BUILDERS,
-    CYCLE_CATEGORY_IDLE_SURVEYORS,     CYCLE_CATEGORY_IDLE_FACTORIES,       CYCLE_CATEGORY_SWITCHED_OFF,
-    CYCLE_CATEGORY_OFF_NON_GENERATORS, CYCLE_CATEGORY_MOVES_LEFT,           CYCLE_CATEGORY_DAMAGED,
-    Checklist_RowWastedProduction};
+    CYCLE_CATEGORY_WAITING_BUILDERS,     CYCLE_CATEGORY_IDLE_BUILDERS, CYCLE_CATEGORY_IDLE_SURVEYORS,
+    CYCLE_CATEGORY_WAITING_IN_FACTORIES, CYCLE_CATEGORY_MOVES_LEFT,    CYCLE_CATEGORY_IDLE_FACTORIES,
+    CYCLE_CATEGORY_SWITCHED_OFF,         CYCLE_CATEGORY_DAMAGED,       Checklist_RowWastedProduction};
+static const std::vector<TaskGroup> Checklist_RowGroups{
+    TASK_GROUP_UNITS,     TASK_GROUP_UNITS,     TASK_GROUP_UNITS,    TASK_GROUP_UNITS,   TASK_GROUP_UNITS,
+    TASK_GROUP_BUILDINGS, TASK_GROUP_BUILDINGS, TASK_GROUP_PROBLEMS, TASK_GROUP_PROBLEMS};
 
 struct ChecklistPanel {
     bool open{false};
     Button* buttons[Checklist_RowCount]{};
+    /* the headings of the groups, buttons without a click value for the same reason as the box below */
+    Button* headings[TASK_GROUP_COUNT]{};
+    /* the lines as they were ordered when the panel opened: a line whose count changes does not move away from the
+     * mouse
+     */
+    std::vector<TaskLine> lines;
     Rect bounds{};
     /* the line clicked last and the small "3 of 9" box right of the panel at the height of that line; the box is a
      * button without a click value, so that it is drawn again after every redraw of the map like the lines are
@@ -14278,16 +14287,14 @@ static const char* Checklist_GetEmptyMessage(int32_t row) {
     }
 }
 
-/* the number of unfinished things of all lines together, for the "end_turn_confirm" prompt; the non-generators line
- * is part of the switched off line and is not counted twice, and a factory with nothing to build (item 119) is a hint,
- * not something unfinished
+/* the number of unfinished things of all lines together, for the "end_turn_confirm" prompt; a factory with nothing
+ * to build (item 119) is a hint, not something unfinished
  */
 static int32_t Checklist_CountUnfinished() {
     int32_t count = 0;
 
     for (int32_t row = 0; row < Checklist_RowCount; ++row) {
-        if (Checklist_RowKinds[row] != CYCLE_CATEGORY_OFF_NON_GENERATORS &&
-            Checklist_RowKinds[row] != CYCLE_CATEGORY_IDLE_FACTORIES) {
+        if (Checklist_RowKinds[row] != CYCLE_CATEGORY_IDLE_FACTORIES) {
             count += Checklist_GetCount(row);
         }
     }
@@ -14382,6 +14389,41 @@ static int32_t Checklist_GetRowHeight() {
     return end_turn->window.lry - end_turn->window.uly + 1;
 }
 
+static const char* Checklist_GetGroupName(TaskGroup group) {
+    switch (group) {
+        case TASK_GROUP_BUILDINGS:
+            return _(e2c8);
+
+        case TASK_GROUP_PROBLEMS:
+            return _(e2c9);
+
+        default:
+            return _(e2c7);
+    }
+}
+
+/* the headings are about half as high as the lines */
+static int32_t Checklist_GetHeadingHeight() { return Checklist_GetRowHeight() / 2 + 1; }
+
+static int32_t Checklist_GetLineHeight(const TaskLine& line) {
+    return line.row < 0 ? Checklist_GetHeadingHeight() : Checklist_GetRowHeight();
+}
+
+/* the top of the line of the open panel */
+static int32_t Checklist_GetRowUly(int32_t row) {
+    int32_t uly = GameManager_ChecklistPanel.bounds.uly;
+
+    for (const TaskLine& line : GameManager_ChecklistPanel.lines) {
+        if (line.row == row) {
+            break;
+        }
+
+        uly += Checklist_GetLineHeight(line);
+    }
+
+    return uly;
+}
+
 /* the 1-based position of \p unit among the units of the line, in the order the line steps through; 0 if the unit is
  * not one of them
  */
@@ -14396,12 +14438,13 @@ static int32_t Checklist_GetIndex(int32_t row, UnitInfo* unit) {
 }
 
 /* The picture of a line: made like the Tasks button from the pictures of End Turn, with the caption on the left and
- * the count on the right, both drawn into the picture (a button caption is a single text). The font is set by the
- * caller.
+ * the count on the right, both drawn into the picture (a button caption is a single text); faded when there is nothing
+ * to do. The font is set by the caller.
  */
 static void Checklist_DrawRowImage(std::vector<uint8_t>& image, int32_t width, int32_t height, bool down, int32_t row) {
-    const FontColor color(0xA0, 0xA2, 0xE6);
-    const std::string count = std::format("{}", Checklist_GetCount(row));
+    const int32_t task_count = Checklist_GetCount(row);
+    const FontColor color = task_count > 0 ? FontColor(0xA0, 0xA2, 0xE6) : Fonts_FadedColor;
+    const std::string count = std::format("{}", task_count);
     const int32_t text_y = (height - Text_GetHeight()) / 2;
     WindowInfo window{};
 
@@ -14418,6 +14461,31 @@ static void Checklist_DrawRowImage(std::vector<uint8_t>& image, int32_t width, i
                   color);
 }
 
+/* the heading of a group: small light letters on black */
+static Button* Checklist_CreateHeading(TaskGroup group, int32_t ulx, int32_t uly, int32_t width) {
+    const int32_t height = Checklist_GetHeadingHeight();
+    std::vector<uint8_t> image(static_cast<size_t>(width) * height, COLOR_BLACK);
+    Button* const button = new (std::nothrow) Button(ulx, uly, width, height);
+
+    if (button == nullptr) {
+        return nullptr;
+    }
+
+    const auto font = Text_GetFont();
+
+    Text_SetFont(GNW_TEXT_FONT_2);
+    Text_TextBox(image.data(), width, Checklist_GetGroupName(group), Checklist_TextMargin, 0,
+                 width - Checklist_TextMargin, height, 0xA2);
+    Text_SetFont(font);
+
+    button->CopyUp(image.data());
+    button->CopyDown(image.data());
+    button->RegisterButton(WindowManager_GetWindow(WINDOW_MAIN_MAP)->id);
+    button->Enable();
+
+    return button;
+}
+
 /* creates the buttons of the lines again in the bounds of the panel (the counts change with every click); the click
  * is handled by GameManager_ProcessKey through the key values, not by a callback, as the panel deletes its buttons
  */
@@ -14431,7 +14499,18 @@ static void Checklist_BuildButtons() {
 
     Text_SetFont(GNW_TEXT_FONT_5);
 
-    for (int32_t row = 0; row < Checklist_RowCount; ++row) {
+    for (const TaskLine& line : GameManager_ChecklistPanel.lines) {
+        const int32_t row = line.row;
+
+        if (row < 0) {
+            delete GameManager_ChecklistPanel.headings[line.group];
+            GameManager_ChecklistPanel.headings[line.group] = Checklist_CreateHeading(line.group, ulx, y, width);
+
+            y += Checklist_GetHeadingHeight();
+
+            continue;
+        }
+
         std::vector<uint8_t> image;
         Button* const button = new (std::nothrow) Button(ulx, y, width, row_height);
 
@@ -14530,7 +14609,7 @@ static void Checklist_UpdateDisplay(bool force) {
 
     const int32_t width = Text_GetWidth(text) + 10;
     int32_t ulx = panel.bounds.lrx + 3;
-    const int32_t uly = panel.bounds.uly + panel.last_row * row_height;
+    const int32_t uly = Checklist_GetRowUly(panel.last_row);
 
     /* no room right of the panel: left of it */
     if (ulx + width - 1 > map->window.lrx) {
@@ -14621,6 +14700,11 @@ static void Checklist_ClosePanel() {
         GameManager_ChecklistPanel.buttons[row] = nullptr;
     }
 
+    for (auto& heading : GameManager_ChecklistPanel.headings) {
+        delete heading;
+        heading = nullptr;
+    }
+
     delete GameManager_ChecklistPanel.display;
     GameManager_ChecklistPanel.display = nullptr;
     GameManager_ChecklistPanel.display_index = 0;
@@ -14636,15 +14720,18 @@ static void Checklist_ClosePanel() {
 static void Checklist_OpenPanel() {
     WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
     WindowInfo* const end_turn = WindowManager_GetWindow(WINDOW_ENDTURN_BUTTON);
-    const int32_t row_height = Checklist_GetRowHeight();
     const auto font = Text_GetFont();
+    std::vector<int32_t> counts;
     int32_t name_width = 0;
 
     Text_SetFont(GNW_TEXT_FONT_5);
 
     for (int32_t row = 0; row < Checklist_RowCount; ++row) {
         name_width = std::max(name_width, Text_GetWidth(Checklist_GetName(row)));
+        counts.push_back(Checklist_GetCount(row));
     }
+
+    GameManager_ChecklistPanel.lines = TaskOrder_GetLines(Checklist_RowGroups, counts);
 
     /* the count column is wide enough for 3 digits, so that the panel keeps its width while the counts change */
     const int32_t count_width = Text_GetWidth("999");
@@ -14655,7 +14742,12 @@ static void Checklist_OpenPanel() {
     /* the lines touch, their bevels separate them; the panel drops down under the Tasks button, its left edge at the
      * button's
      */
-    const int32_t height = Checklist_RowCount * row_height;
+    int32_t height = 0;
+
+    for (const TaskLine& line : GameManager_ChecklistPanel.lines) {
+        height += Checklist_GetLineHeight(line);
+    }
+
     WindowInfo* const checklist_button = WindowManager_GetWindow(WINDOW_CHECKLIST_BUTTON);
     int32_t ulx = checklist_button->window.ulx;
     int32_t uly = end_turn->window.lry + 2;
